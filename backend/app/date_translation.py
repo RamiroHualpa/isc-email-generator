@@ -59,6 +59,15 @@ SUPPORTED_DATE_VARIABLES: dict[str, str] = {
     "removeDate": "fechaFinEs",
     "detail.startDate": "fechaInicioEs",
     "detail.removeDate": "fechaFinEs",
+    "timeLocked": "fechaBloqueoEs",
+    "timeLockedUntil": "fechaFinBloqueoEs",
+    "requestedObjectDetail.startDate": "fechaInicioEs",
+    "requestedObjectDetail.removeDate": "fechaFinEs",
+}
+
+FORMATTED_DATE_SOURCES: dict[str, str] = {
+    "requestedObjectDetail.startDate": "$spTools.formatOffsetDateTimeForEmail($requestedObjectDetail.startDate)",
+    "requestedObjectDetail.removeDate": "$spTools.formatOffsetDateTimeForEmail($requestedObjectDetail.removeDate)",
 }
 
 HTML_TAG_RE = re.compile(r"<[^>]*>", re.DOTALL)
@@ -124,7 +133,7 @@ def _translation_expression(
     replacements: tuple[tuple[str, str], ...] = DATE_NAME_REPLACEMENTS,
 ) -> str:
     # ISC acepta llamadas de método sobre `$expires`, pero no sobre `${expires}`.
-    expression = f"${{{variable}}}" if braced else f"${variable}"
+    expression = FORMATTED_DATE_SOURCES.get(variable) or (f"${{{variable}}}" if braced else f"${variable}")
     for english, spanish in replacements:
         expression += f'.replace("{english}", "{spanish}")'
     return expression
@@ -211,6 +220,21 @@ def prepare_spanish_date_body(body: str, variables: list[str], language: str) ->
     protected_spans = [*_protected_spans(working_body, selected), *generated_spans]
     matches: list[tuple[int, int, str]] = []
     for variable in selected:
+        formatted_source = FORMATTED_DATE_SOURCES.get(variable)
+        if formatted_source:
+            pattern = re.compile(re.escape(formatted_source))
+            structural_spans = sorted(
+                [
+                    *((match.start(), match.end()) for match in DIRECTIVE_RE.finditer(working_body)),
+                    *((match.start(), match.end()) for match in HTML_TAG_RE.finditer(working_body)),
+                    *((match.start(), match.end()) for match in NON_VISIBLE_HTML_RE.finditer(working_body)),
+                    *generated_spans,
+                ]
+            )
+            for match in pattern.finditer(working_body):
+                if not _inside_spans(match.start(), match.end(), structural_spans):
+                    matches.append((match.start(), match.end(), variable))
+            continue
         pattern = re.compile(
             rf"(?<!\\)(?:\$\{{{re.escape(variable)}\}}(?!\.[A-Za-z_]|\[|\()|\${re.escape(variable)}(?![A-Za-z0-9_]|\.[A-Za-z_]|\[|\())"
         )

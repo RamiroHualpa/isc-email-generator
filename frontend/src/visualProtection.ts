@@ -2,6 +2,12 @@ export type ProtectedFragment = { id: string; raw: string; kind: 'block' | 'velo
 
 const ACTIVE_ELEMENTS = 'script,iframe,object,embed,form,meta[http-equiv]'
 const UNSAFE_URL = /^\s*(?:javascript|vbscript|data):/i
+const SAFE_EMBEDDED_RASTER_IMAGE = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/i
+
+function hasUnsafeActiveUrl(attributeName: string, value: string): boolean {
+  if (!UNSAFE_URL.test(value)) return false
+  return !(attributeName === 'src' && SAFE_EMBEDDED_RASTER_IMAGE.test(value.trim()))
+}
 
 function velocityTokenAt(text: string, start: number): string | null {
   const rest = text.slice(start)
@@ -40,7 +46,8 @@ export function visualSafetyIssues(html: string): string[] {
   for (const element of [...document.querySelectorAll('*')]) {
     for (const attribute of [...element.attributes]) {
       if (attribute.name.toLowerCase().startsWith('on')) issues.push('contiene manejadores de eventos HTML')
-      if (['href', 'src', 'action', 'formaction'].includes(attribute.name.toLowerCase()) && UNSAFE_URL.test(attribute.value)) issues.push('contiene una URL activa no segura')
+      const attributeName = attribute.name.toLowerCase()
+      if (['href', 'src', 'action', 'formaction'].includes(attributeName) && hasUnsafeActiveUrl(attributeName, attribute.value)) issues.push('contiene una URL activa no segura')
     }
   }
   return [...new Set(issues)]

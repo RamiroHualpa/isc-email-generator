@@ -151,7 +151,12 @@ def reference_warnings(result: dict[str, Any], config: dict[str, Any], validatio
     for reference in (validation or {}).get("pending_old_client_references", []):
         warnings.append(f"Referencia pendiente al cliente anterior: {reference}")
     old_logo = str(config.get("old_logo_url", "")).strip()
-    new_logo = str(config.get("new_logo_url", "")).strip()
+    logo_source = str(config.get("logo_source", "url"))
+    new_logo = (
+        str(config.get("embedded_logo_data_url", "")).strip()
+        if logo_source == "embedded"
+        else str(config.get("new_logo_url", "")).strip()
+    )
     if old_logo and old_logo in content:
         warnings.append("El resultado todavía contiene la URL del logo anterior.")
     if new_logo and new_logo not in content:

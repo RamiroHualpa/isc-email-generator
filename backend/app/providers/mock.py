@@ -35,8 +35,13 @@ class MockAdaptationProvider(AdaptationProvider):
         pairs: list[tuple[str, str, str]] = []
         if config.old_client_name and config.new_client_name:
             pairs.append((config.old_client_name, config.new_client_name, "nombre del cliente"))
-        if config.old_logo_url and config.new_logo_url:
-            pairs.append((config.old_logo_url, config.new_logo_url, "URL del logo"))
+        logo_destination = (
+            config.embedded_logo_data_url
+            if config.logo_source == "embedded"
+            else config.new_logo_url
+        )
+        if config.old_logo_url and logo_destination:
+            pairs.append((config.old_logo_url, logo_destination, "URL del logo"))
         pairs.extend((source, target, "color") for source, target in self._valid_pairs(config.color_mappings))
         pairs.extend((source, target, "correo") for source, target in self._valid_pairs(config.email_mappings))
         pairs.extend((source, target, "URL") for source, target in self._valid_pairs(config.url_mappings))

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import base64
+import binascii
+import re
 from typing import Any, Literal
 from urllib.parse import urlsplit, urlunsplit
 
@@ -19,6 +22,9 @@ class BrandingConfig(BaseModel):
     product_display_name: str = ""
     old_logo_url: str = ""
     new_logo_url: str = ""
+    logo_source: Literal["url", "embedded"] = "url"
+    embedded_logo_filename: str = ""
+    embedded_logo_data_url: str = ""
     color_instructions: str = ""
     color_mappings: list[MappingEntry] = Field(default_factory=list)
     greeting: str = ""
@@ -28,6 +34,46 @@ class BrandingConfig(BaseModel):
     url_mappings: list[MappingEntry] = Field(default_factory=list)
     additional_instructions: str = ""
     mode: Literal["preserve", "guide"] = "preserve"
+
+    @model_validator(mode="after")
+    def validate_embedded_logo(self):
+        value = self.embedded_logo_data_url.strip()
+        if not value:
+            self.embedded_logo_filename = ""
+            return self
+        match = re.fullmatch(r"data:(image/(?:png|jpeg));base64,([A-Za-z0-9+/=\r\n]+)", value)
+        if not match:
+            raise ValueError("El logo embebido debe ser una imagen PNG o JPEG válida.")
+        try:
+            payload = base64.b64decode(match.group(2), validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("El logo embebido no contiene Base64 válido.") from exc
+        if not payload or len(payload) > 100 * 1024:
+            raise ValueError("El logo embebido debe pesar como máximo 100 KB.")
+        mime = match.group(1)
+        if mime == "image/png" and not payload.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError("El contenido del logo no coincide con una imagen PNG.")
+        if mime == "image/jpeg" and not payload.startswith(b"\xff\xd8\xff"):
+            raise ValueError("El contenido del logo no coincide con una imagen JPEG.")
+        self.embedded_logo_data_url = f"data:{mime};base64,{base64.b64encode(payload).decode('ascii')}"
+        self.embedded_logo_filename = re.sub(r"[^A-Za-z0-9._-]+", "-", self.embedded_logo_filename).strip(".-")[:120]
+        return self
+
+    @model_validator(mode="after")
+    def validate_email_mappings(self):
+        email_pattern = re.compile(r"^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$")
+        for index, entry in enumerate(self.email_mappings, start=1):
+            entry.source = entry.source.strip()
+            entry.target = entry.target.strip()
+            if not entry.source and not entry.target:
+                continue
+            if not entry.source or not entry.target:
+                raise ValueError(f"El mapeo de correo {index} debe tener origen y destino.")
+            if not email_pattern.fullmatch(entry.source):
+                raise ValueError(f"El correo de origen del mapeo {index} no es válido: {entry.source}")
+            if not email_pattern.fullmatch(entry.target):
+                raise ValueError(f"El correo de destino del mapeo {index} no es válido: {entry.target}")
+        return self
 
     @model_validator(mode="before")
     @classmethod

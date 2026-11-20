@@ -20,6 +20,9 @@ export type BrandingConfig = {
   product_display_name: string
   old_logo_url: string
   new_logo_url: string
+  logo_source: 'url' | 'embedded'
+  embedded_logo_filename: string
+  embedded_logo_data_url: string
   color_instructions: string
   color_mappings: MappingEntry[]
   greeting: string

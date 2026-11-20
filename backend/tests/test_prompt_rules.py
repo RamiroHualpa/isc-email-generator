@@ -68,9 +68,9 @@ def test_default_guide_keeps_visible_product_name_inside_bold_signature_line():
     guide_path = prompt_rules.PROMPTS_DIR / "projects" / "default.md"
     content = guide_path.read_text(encoding="utf-8")
 
-    assert "La mera ubicación dentro de una firma no cuenta como negrita." in content
-    assert "línea completa en un único `strong`" in content
+    assert "En la firma, envolver la línea completa del equipo en un único strong" in content
+    assert "incluidas sus referencias dinámicas" in content
 
     sanitized = prompt_rules.sanitize_style_guide(content)
-    assert "La mera ubicación dentro de una firma no cuenta como negrita." in sanitized
-    assert "nombre dinámico del producto" in sanitized
+    assert "envolver la línea completa del equipo en un único strong" in sanitized
+    assert "Mantener cualquier referencia dinámica original" in sanitized

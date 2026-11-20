@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from html import unescape
 
 from .models import ValidationReport
 
@@ -18,10 +19,102 @@ DIRECTIVE_RE = re.compile(
     r"|(?<!#)#(?:else|end|break|continue)\b",
     re.IGNORECASE,
 )
+EMAIL_RE = re.compile(r"(?i)(?<![\w.+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}(?![\w.-])")
+URL_RE = re.compile(r"(?i)https?://[^\s\"'<>]+")
+MAILTO_ANCHOR_RE = re.compile(
+    r"(?is)<a\b[^>]*\bhref\s*=\s*([\"'])mailto:([^\"'?#\s>]+)(?:\?[^\"']*)?\1[^>]*>(.*?)</a\s*>"
+)
+HTML_TAG_RE = re.compile(r"(?is)<[^>]+>")
 
 
 def extract_velocity(text: str) -> tuple[list[str], list[str]]:
     return VARIABLE_RE.findall(text), DIRECTIVE_RE.findall(text)
+
+
+def extract_literal_destinations(text: str) -> tuple[list[str], list[str]]:
+    normalized = unescape(text)
+    # Un enlace mailto cuyo texto visible repite la misma dirección representa
+    # un único contacto funcional, no dos apariciones independientes.
+    def collapse_mailto_anchor(match: re.Match[str]) -> str:
+        href_email = match.group(2)
+        visible_text = HTML_TAG_RE.sub("", match.group(3)).strip()
+        if visible_text.casefold() == href_email.casefold():
+            return f" {href_email} "
+        return match.group(0)
+
+    semantic_text = MAILTO_ANCHOR_RE.sub(collapse_mailto_anchor, normalized)
+    return EMAIL_RE.findall(semantic_text), URL_RE.findall(normalized)
+
+
+def unexpected_literal_emails(
+    original: str,
+    result: str,
+    email_mappings: list[tuple[str, str]] | tuple[tuple[str, str], ...] = (),
+) -> list[str]:
+    original_emails, _ = extract_literal_destinations(original)
+    result_emails, _ = extract_literal_destinations(result)
+    email_targets = {
+        source.casefold(): target.casefold()
+        for source, target in email_mappings
+        if source.strip() and target.strip()
+    }
+    expected = Counter(
+        email_targets.get(value.casefold(), value.casefold())
+        for value in original_emails
+    )
+    actual = Counter(value.casefold() for value in result_emails)
+    return sorted(
+        value
+        for value, count in (actual - expected).items()
+        for _ in range(count)
+    )
+
+
+def missing_literal_destinations(
+    original: str,
+    result: str,
+    email_mappings: list[tuple[str, str]] | tuple[tuple[str, str], ...] = (),
+    url_mappings: list[tuple[str, str]] | tuple[tuple[str, str], ...] = (),
+    ignored_urls: list[str] | tuple[str, ...] = (),
+) -> tuple[list[str], list[str]]:
+    original_emails, original_urls = extract_literal_destinations(original)
+    result_emails, result_urls = extract_literal_destinations(result)
+    result_email_counts = Counter(value.casefold() for value in result_emails)
+    result_url_counts = Counter(result_urls)
+    email_targets = {
+        source.casefold(): target.casefold()
+        for source, target in email_mappings
+        if source.strip() and target.strip()
+    }
+    url_targets = {
+        source: target
+        for source, target in url_mappings
+        if source.strip() and target.strip()
+    }
+    ignored = {value for value in ignored_urls if value}
+
+    expected_emails = Counter(
+        email_targets.get(value.casefold(), value.casefold())
+        for value in original_emails
+    )
+    def mapped_url(value: str) -> str:
+        for source, target in url_targets.items():
+            if value == source or value.startswith(source):
+                return target + value[len(source) :]
+        return value
+
+    expected_urls = Counter(mapped_url(value) for value in original_urls if value not in ignored)
+    missing_emails = sorted(
+        value
+        for value, count in (expected_emails - result_email_counts).items()
+        for _ in range(count)
+    )
+    missing_urls = sorted(
+        value
+        for value, count in (expected_urls - result_url_counts).items()
+        for _ in range(count)
+    )
+    return missing_emails, missing_urls
 
 
 def _counter_diff(left: list[str], right: list[str]) -> list[str]:

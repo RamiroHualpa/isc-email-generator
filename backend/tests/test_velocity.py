@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.velocity import validate_velocity
+from app.velocity import missing_literal_destinations, unexpected_literal_emails, validate_velocity
 
 
 def test_repeating_existing_url_variables_is_reviewable_but_not_invented():
@@ -56,3 +56,49 @@ def test_variable_brace_notation_remains_literal():
 
     assert report.missing_variables == ["$reviewerComment"]
     assert report.added_variables == ["${reviewerComment}"]
+
+
+def test_literal_email_cannot_be_removed_or_generalized():
+    original = '<a href="mailto:soporte@example.com">soporte@example.com</a>'
+    result = '<p>Comuníquese con el área correspondiente.</p>'
+
+    missing_emails, missing_urls = missing_literal_destinations(original, result)
+
+    assert missing_emails == ["soporte@example.com"]
+    assert missing_urls == []
+
+
+def test_literal_email_mapping_must_replace_every_occurrence():
+    original = '<a href="mailto:old@example.com">old@example.com</a>'
+    result = '<a href="mailto:new@example.com">new@example.com</a>'
+
+    missing_emails, _ = missing_literal_destinations(
+        original,
+        result,
+        [("old@example.com", "new@example.com")],
+    )
+
+    assert missing_emails == []
+
+
+def test_literal_email_cannot_be_copied_into_footer():
+    original = '<p>Soporte: <a href="mailto:soporte@example.com">soporte@example.com</a></p>'
+    result = (
+        '<p>Soporte: <a href="mailto:soporte@example.com">soporte@example.com</a></p>'
+        '<footer>soporte@example.com</footer>'
+    )
+
+    assert unexpected_literal_emails(original, result) == ["soporte@example.com"]
+
+
+def test_literal_url_is_preserved_but_controlled_logo_can_change():
+    original = '<img src="https://old.example/logo.png"><a href="https://old.example/help?a=1&amp;b=2">Ayuda</a>'
+    result = '<img src="__ISCGEN_PROJECT_LOGO__"><a href="https://old.example/help?a=1&b=2">Ayuda</a>'
+
+    _, missing_urls = missing_literal_destinations(
+        original,
+        result,
+        ignored_urls=["https://old.example/logo.png"],
+    )
+
+    assert missing_urls == []

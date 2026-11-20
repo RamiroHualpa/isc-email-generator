@@ -131,6 +131,15 @@ ssh -L 8000:127.0.0.1:8000 usuario@servidor
 
 Si las instrucciones o la guía de estilo cambian después de generar, la adaptación queda marcada como desactualizada: no se regenera ni se sobrescribe sola.
 
+### Logo corporativo
+
+En **Instrucciones y reglas → Origen del logo nuevo** hay dos alternativas:
+
+- **URL HTTPS**: utiliza una imagen publicada en una dirección accesible para los clientes de correo.
+- **Subir PNG/JPEG como Base64**: acepta una imagen de hasta 100 KB y la incorpora al HTML como `data:image/...;base64`. La imagen no se envía al proveedor de IA: el modelo recibe un marcador controlado y el backend inserta el Base64 únicamente después de validar la adaptación.
+
+La carga Base64 evita depender de un servidor público, pero algunos clientes de correo —especialmente ciertas versiones de Outlook— pueden bloquear imágenes `data:`. Para máxima compatibilidad se recomienda una URL HTTPS corporativa. Cambiar el origen o la imagen marca las adaptaciones existentes como desactualizadas; hay que volver a generarlas.
+
 ### Carga de archivos JSON locales
 
 La carga local es acumulativa: agregar otro archivo no borra las notificaciones que ya están en el panel. Antes de confirmar se muestran los archivos válidos, los rechazados y las coincidencias por `key + medium + locale`. Si hay duplicados, puede omitirlos o importarlos como **Copia local** independiente. Un archivo inválido se rechaza completo, pero no impide cargar los demás archivos válidos seleccionados al mismo tiempo.
@@ -142,7 +151,7 @@ La carga local es acumulativa: agregar otro archivo no borra las notificaciones 
 - El modo **Visual** permite texto, negrita, cursiva, tamaño, colores, alineación y la URL de enlaces existentes. Las variables y directivas de Velocity se muestran como etiquetas azules bloqueadas; si el backend detecta que una edición alteró esa lógica, responde con un error sin sobrescribir la adaptación.
 - Si el contenido contiene scripts, iframes u otros elementos inseguros, el modo visual se deshabilita y hay que editar en modo **HTML**.
 - La vista previa se muestra en un `iframe` aislado que elimina scripts; no ejecuta Velocity ni garantiza el render final de Outlook o Gmail.
-- Cuando el destino es español, **Traducir fechas** detecta las referencias validadas `expires`, `dateRequested`, `startDate`, `removeDate`, `detail.startDate` y `detail.removeDate`. Las dos últimas se admiten específicamente dentro de los detalles iterados de solicitudes de acceso; no se generaliza la transformación a otras propiedades anidadas. La acción inserta después de la adaptación un bloque Velocity determinista que traduce días y meses completos o abreviados, conservando número, año, hora y zona horaria (por ejemplo, `Thursday 15 October 2026 (18:10:38 GMT)` → `jueves 15 octubre 2026 (18:10:38 GMT)` y `Fri Oct 23 03:00:00 UTC 2026` → `viernes octubre 23 03:00:00 UTC 2026`). La IA no recibe ni genera esos bloques. La acción se puede revertir con **Quitar traducción de fechas**; una edición manual que rompa un bloque protegido aparece en **Validación** y bloquea descarga y publicación hasta corregirla.
+- Cuando el destino es español, **Traducir fechas** detecta las referencias validadas `expires`, `dateRequested`, `startDate`, `removeDate`, `detail.startDate`, `detail.removeDate`, `timeLocked` y `timeLockedUntil`. Las propiedades `detail.*` se admiten específicamente dentro de los detalles iterados de solicitudes de acceso; no se generaliza la transformación a otras propiedades anidadas. `timeLocked` y `timeLockedUntil` cubren el instante de bloqueo y su finalización en `User Locked Out`. La acción inserta después de la adaptación un bloque Velocity determinista que traduce días y meses completos o abreviados, conservando número, año, hora y zona horaria (por ejemplo, `Thursday 15 October 2026 (18:10:38 GMT)` → `jueves 15 octubre 2026 (18:10:38 GMT)` y `Fri Oct 23 03:00:00 UTC 2026` → `viernes octubre 23 03:00:00 UTC 2026`). La IA no recibe ni genera esos bloques. La acción se puede revertir con **Quitar traducción de fechas**; una edición manual que rompa un bloque protegido aparece en **Validación** y bloquea descarga y publicación hasta corregirla.
 
 ### Guías de estilo
 
@@ -174,7 +183,7 @@ La aplicación no contiene operaciones para eliminar plantillas en ISC ni enviar
 - **Probar conexión** hace una solicitud mínima al modelo y puede consumir cuota.
 - Límites: 90 segundos para proveedores remotos y 5 minutos para servidores locales.
 - Las conexiones HTTPS usan el almacén de certificados del sistema mediante `truststore`, por lo que los certificados raíz corporativos instalados se respetan sin desactivar la validación SSL.
-- Una respuesta de IA que borre referencias originales, invente variables, modifique directivas de Velocity o aparezca truncada se rechaza antes de guardarse. El backend valida además que la respuesta contenga `subject`, `body` y `changes`.
+- Una respuesta de IA que borre referencias originales, invente variables, modifique directivas de Velocity, elimine correos o URLs literales sin un mapeo explícito, o aparezca truncada se rechaza antes de guardarse. Los mapeos de correo deben reemplazar cada aparición y los mapeos de URL conservan sus parámetros dinámicos; el cambio controlado del logo se valida por separado. El backend valida además que la respuesta contenga `subject`, `body` y `changes`.
 
 ## Preparar y publicar en ISC
 

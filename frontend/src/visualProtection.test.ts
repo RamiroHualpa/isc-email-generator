@@ -38,4 +38,11 @@ describe('protector del editor visual', () => {
     expect(isSafeEditableLink('${registrationUrl}')).toBe(true)
     expect(isSafeEditableLink('https://tenant.example/path')).toBe(true)
   })
+
+  it('permite solamente logos raster embebidos y mantiene bloqueados otros data URI', () => {
+    expect(visualSafetyIssues('<img src="data:image/png;base64,iVBORw0KGgo=" alt="Logo">')).toEqual([])
+    expect(visualSafetyIssues('<img src="data:image/jpeg;base64,/9j/4AAQSkZJRg==" alt="Logo">')).toEqual([])
+    expect(visualSafetyIssues('<img src="data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=" alt="Logo">')).toEqual(['contiene una URL activa no segura'])
+    expect(visualSafetyIssues('<a href="data:image/png;base64,iVBORw0KGgo=">Abrir</a>')).toEqual(['contiene una URL activa no segura'])
+  })
 })

@@ -4,13 +4,14 @@ from copy import deepcopy
 from collections import Counter
 import hashlib
 import json
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .isc import ISCError, isc_client, normalize_api_base_url, utc_now_iso
@@ -22,6 +23,7 @@ from .publication import prepare_item, publish_prepared, reverify_publication
 from .providers.base import ProviderError
 from .providers.base import TemplateContext
 from .providers.registry import api_key_for, connection_state, key_configured, provider_for, save_api_key, set_connection_state, set_session_key
+from .providers.remote import EMBEDDED_LOGO_PLACEHOLDER
 from .runtime import RUNTIME_SIGNATURE
 from .store import (
     StoreError,
@@ -37,7 +39,7 @@ from .store import (
     adaptation_signature,
     is_config_outdated,
 )
-from .velocity import validate_velocity
+from .velocity import missing_literal_destinations, unexpected_literal_emails, validate_velocity
 
 
 app = FastAPI(title="ISC Email Generator API", version="0.1.0")
@@ -48,6 +50,104 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class _LogoStructureParser(HTMLParser):
+    _void_tags = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.root = {"tag": "__root__", "parent": None}
+        self.stack = [self.root]
+        self.logo_nodes: list[dict] = []
+        self.heading_nodes: list[dict] = []
+
+    def handle_starttag(self, tag: str, attrs):
+        normalized = tag.casefold()
+        node = {"tag": normalized, "parent": self.stack[-1]}
+        attributes = {str(key).casefold(): str(value or "") for key, value in attrs}
+        if normalized == "img" and attributes.get("src") == EMBEDDED_LOGO_PLACEHOLDER:
+            self.logo_nodes.append(node)
+        if normalized in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+            self.heading_nodes.append(node)
+        if normalized not in self._void_tags:
+            self.stack.append(node)
+
+    def handle_startendtag(self, tag: str, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag.casefold() not in self._void_tags:
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag: str):
+        normalized = tag.casefold()
+        for index in range(len(self.stack) - 1, 0, -1):
+            if self.stack[index]["tag"] == normalized:
+                del self.stack[index:]
+                break
+
+
+def _is_descendant(node: dict, ancestor: dict) -> bool:
+    parent = node.get("parent")
+    while parent is not None:
+        if parent is ancestor:
+            return True
+        parent = parent.get("parent")
+    return False
+
+
+def embedded_logo_is_grouped_with_heading(body: str) -> bool:
+    parser = _LogoStructureParser()
+    parser.feed(body)
+    if len(parser.logo_nodes) != 1:
+        return False
+    ancestor = parser.logo_nodes[0].get("parent")
+    for _ in range(3):
+        if not ancestor or ancestor is parser.root:
+            return False
+        if any(_is_descendant(heading, ancestor) for heading in parser.heading_nodes):
+            return True
+        ancestor = ancestor.get("parent")
+    return False
+
+
+def original_has_conditional_heading(body: str) -> bool:
+    heading = re.search(r"<h[1-6]\b", body, flags=re.IGNORECASE)
+    directive = re.search(r"#(?:if|elseif|else|foreach|macro)\b", body, flags=re.IGNORECASE)
+    return bool(heading and directive and directive.start() < heading.start())
+
+
+def prepare_body_with_embedded_logo(body: str, config: BrandingConfig) -> str:
+    if EMBEDDED_LOGO_PLACEHOLDER in body:
+        return body
+    if config.old_logo_url and config.old_logo_url in body:
+        return body.replace(config.old_logo_url, EMBEDDED_LOGO_PLACEHOLDER, 1)
+    logo = (
+        f'<img src="{EMBEDDED_LOGO_PLACEHOLDER}" alt="Logo corporativo" '
+        'style="display:block;border:0;height:auto;">'
+    )
+    heading = re.search(r"<h[1-6]\b", body, flags=re.IGNORECASE)
+    directive = re.search(r"#(?:if|elseif|else|foreach|macro)\b", body, flags=re.IGNORECASE)
+    if heading and directive and directive.start() < heading.start():
+        return body[:directive.start()] + logo + "\n" + body[directive.start():]
+    if heading:
+        return body[:heading.start()] + logo + "\n" + body[heading.start():]
+    return logo + "\n" + body
+
+
+class NoCacheHTMLStaticFiles(StaticFiles):
+    def file_response(self, full_path, stat_result, scope, status_code: int = 200):
+        if Path(full_path).suffix.casefold() == ".html":
+            return FileResponse(
+                full_path,
+                status_code=status_code,
+                stat_result=stat_result,
+                headers={
+                    "Cache-Control": "no-store, max-age=0",
+                    "Pragma": "no-cache",
+                    "Expires": "0",
+                },
+            )
+        return super().file_response(full_path, stat_result, scope, status_code)
 
 
 def safe_download_filename(value: object, fallback: str) -> str:
@@ -92,16 +192,43 @@ def validate_ai_adaptation(
     subject: str,
     body: str,
     adaptation,
-    old_client_name: str,
+    config: BrandingConfig,
     protected_blocks: list[str] | tuple[str, ...] | None = None,
 ):
     validation = validate_velocity(
         subject + "\n" + body,
         adaptation.subject + "\n" + adaptation.body,
-        old_client_name,
+        config.old_client_name,
         protected_blocks,
     )
     unsafe_changes = unsafe_velocity_changes(validation)
+    missing_emails, missing_urls = missing_literal_destinations(
+        subject + "\n" + body,
+        adaptation.subject + "\n" + adaptation.body,
+        [(entry.source, entry.target) for entry in config.email_mappings],
+        [(entry.source, entry.target) for entry in config.url_mappings],
+        [config.old_logo_url],
+    )
+    additional_emails = unexpected_literal_emails(
+        subject + "\n" + body,
+        adaptation.subject + "\n" + adaptation.body,
+        [(entry.source, entry.target) for entry in config.email_mappings],
+    )
+    if missing_emails:
+        unsafe_changes.append(
+            f"{len(missing_emails)} correo(s) original(es) fueron eliminados o no respetaron su mapeo explícito: "
+            + ", ".join(missing_emails[:4])
+        )
+    if missing_urls:
+        unsafe_changes.append(
+            f"{len(missing_urls)} URL(s) original(es) fueron eliminadas o no respetaron su mapeo explícito: "
+            + ", ".join(missing_urls[:4])
+        )
+    if additional_emails:
+        unsafe_changes.append(
+            f"{len(additional_emails)} correo(s) adicional(es) aparecieron fuera de las cantidades autorizadas: "
+            + ", ".join(additional_emails[:4])
+        )
     if body_looks_truncated(body, adaptation.body):
         unsafe_changes.append("el cuerpo parece truncado o perdió una parte sustancial del contenido")
     return validation, unsafe_changes
@@ -515,6 +642,10 @@ def adapt_template(project_id: str, request: AdaptRequest):
     ai_config = AIConfig.model_validate(project["ai_config"])
     selected_provider = provider_for(ai_config)
     subject_field, body_field, subject, body = editable_content(item["original"])
+    embedded_logo_active = config.logo_source == "embedded" and bool(config.embedded_logo_data_url)
+    provider_body = body
+    if embedded_logo_active:
+        provider_body = prepare_body_with_embedded_logo(body, config)
     api_key = api_key_for(project_id, ai_config.provider)
     context = TemplateContext(
         name=str(item["original"].get("name", item["original"].get("displayName", ""))),
@@ -525,7 +656,7 @@ def adapt_template(project_id: str, request: AdaptRequest):
     try:
         adaptation = selected_provider.adapt(
             subject,
-            body,
+            provider_body,
             config,
             ai_config,
             api_key,
@@ -537,9 +668,28 @@ def adapt_template(project_id: str, request: AdaptRequest):
         subject,
         body,
         adaptation,
-        config.old_client_name,
+        config,
         (),
     )
+    if embedded_logo_active:
+        placeholder_count = adaptation.body.count(EMBEDDED_LOGO_PLACEHOLDER)
+        if placeholder_count != 1:
+            unsafe_changes.append(
+                "el logo embebido debía aparecer exactamente una vez mediante el placeholder protegido "
+                f"y apareció {placeholder_count} veces"
+            )
+        elif (
+            config.mode == "guide"
+            and not original_has_conditional_heading(body)
+            and not embedded_logo_is_grouped_with_heading(adaptation.body)
+        ):
+            unsafe_changes.append(
+                "el logo embebido quedó fuera del bloque estructural que contiene el título de la cabecera"
+            )
+    elif EMBEDDED_LOGO_PLACEHOLDER in adaptation.body:
+        unsafe_changes.append(
+            "la IA utilizó un marcador interno de logo aunque la configuración exige una URL HTTPS literal"
+        )
     if unsafe_changes:
         raise HTTPException(
             status_code=502,
@@ -551,7 +701,11 @@ def adapt_template(project_id: str, request: AdaptRequest):
         )
     result = deepcopy(item["original"])
     result[subject_field] = adaptation.subject
-    result[body_field] = adaptation.body
+    result[body_field] = (
+        adaptation.body.replace(EMBEDDED_LOGO_PLACEHOLDER, config.embedded_logo_data_url, 1)
+        if embedded_logo_active
+        else adaptation.body
+    )
     item["result"] = result
     item["validation"] = validation.model_dump()
     item["adaptation_baseline"] = {"subject": subject, "body": body}
@@ -860,7 +1014,7 @@ def publish_publication_batch(project_id: str, request: PublicationBatchConfirmR
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if (FRONTEND_DIST / "index.html").exists():
-    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
+    app.mount("/", NoCacheHTMLStaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
 else:
     @app.get("/", include_in_schema=False)
     def frontend_not_built():

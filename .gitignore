@@ -6,6 +6,7 @@ backend/.test-tmp/
 backend/**/__pycache__/
 backend/.pytest_cache/
 backend/.pytest_tmp/
+backend/.pytest-*/
 backend/.env
 backend/data/*
 !backend/data/.gitkeep
@@ -17,5 +18,6 @@ backend/prompts/projects/*
 .run/
 logs/*.log
 dist/
+tmp/
 *.tsbuildinfo
 

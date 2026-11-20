@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import httpx
 import pytest
 
 from app.models import AIConfig, BrandingConfig
 from app.providers.base import TemplateContext
+from app.providers import remote
 from app.providers.mock import MockAdaptationProvider
 from app import prompt_rules
 from app.providers.remote import AnthropicProvider, GeminiProvider, GroqProvider, OpenAICompatibleProvider, OpenAIProvider, ProviderError, adaptation_prompt, original_has_signature
@@ -191,7 +193,7 @@ def test_ai_prompt_forbids_markdown_and_field_name_placeholders():
     prompt = adaptation_prompt("Asunto", "<p>$name</p>", BRANDING, CONTEXT)
     assert "Devolver exclusivamente un objeto JSON válido" in prompt
     assert "La plantilla original es la única fuente autorizada" in prompt
-    assert "Reemplazo literal del logo; nunca es Velocity" in prompt
+    assert "Logo corporativo literal autorizado; nunca es Velocity" in prompt
     assert "new_logo_url" not in prompt
 
 
@@ -372,6 +374,73 @@ def test_guide_velocity_and_urls_are_neutralized_before_reaching_provider(tmp_pa
     assert '"velocity_variable_counts_original_minimum": {"$allowed": 2}' in prompt
 
 
+def test_prompt_inventories_literal_emails_and_urls_for_preservation():
+    prompt = adaptation_prompt(
+        "Aviso",
+        '<p>Contactá a <a href="mailto:help@example.com">help@example.com</a>.</p>'
+        '<a href="https://example.com/help?item=$item">Ayuda</a>',
+        BrandingConfig(),
+        CONTEXT,
+    )
+
+    assert '"original_literal_email_counts": {"help@example.com": 1}' in prompt
+    assert "nunca lo copies ni lo traslades al footer" in prompt
+    assert '"original_literal_url_counts": {"https://example.com/help?item=$item": 1}' in prompt
+    assert "no los generalices" in prompt
+
+
+def test_prompt_does_not_authorize_mapping_target_when_source_is_absent():
+    prompt = adaptation_prompt(
+        "Aviso",
+        "<p>Si no realizaste el cambio, contactá a tu administrador de TI.</p>",
+        BrandingConfig(
+            email_mappings=[
+                {
+                    "source": "old-support@example.com",
+                    "target": "new-support@example.org",
+                }
+            ]
+        ),
+        CONTEXT,
+    )
+
+    assert "Si el origen no aparece en el asunto o cuerpo original, el mapeo está inactivo" in prompt
+    assert "su destino no es contenido autorizado" in prompt
+    assert "debe permanecer genérica" in prompt
+
+
+def test_project_guide_requires_hola_as_initial_greeting():
+    prompt = adaptation_prompt(
+        "Aviso",
+        "<p>Dear ${user.name},</p>",
+        BrandingConfig(mode="guide", target_language="Español neutro"),
+        CONTEXT,
+    )
+    guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
+
+    assert "En el saludo inicial usar siempre `Hola`" in guide_section
+    assert "No usar `Estimado`, `Estimada`, `Estimado/a`" in guide_section
+    assert "no autoriza modificar, sustituir, agregar ni eliminar la referencia Velocity original" in guide_section
+
+
+def test_project_guide_separates_inline_security_warning_into_required_panel():
+    prompt = adaptation_prompt(
+        "Actualización",
+        (
+            "<p>El cambio se aplicará al iniciar sesión.<br />"
+            "Si usted no realizó este cambio, comuníquese con su administrador de TI.</p>"
+        ),
+        BrandingConfig(mode="guide", target_language="Español neutro"),
+        CONTEXT,
+    )
+    guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
+
+    assert "destacarlos obligatoriamente en un recuadro neutro" in guide_section
+    assert "comparte un mismo `p` con una oración funcional anterior" in guide_section
+    assert "cerrar el párrafo después de la oración anterior" in guide_section
+    assert "debe quedar dentro del recuadro con el título «Importante:»" in guide_section
+
+
 def test_preserve_mode_does_not_include_project_guide():
     prompt = adaptation_prompt("Asunto original", "<p>Contenido original</p>", BrandingConfig(mode="preserve"), CONTEXT)
     assert "GUÍA MARKDOWN DEL PROYECTO" not in prompt
@@ -433,11 +502,41 @@ def test_prompt_marks_logo_configuration_as_literal_not_velocity():
         new_logo_url="https://new.example/logo.png",
     )
     prompt = adaptation_prompt("Asunto", '<img src="https://old.example/logo.png">', config, CONTEXT)
-    assert '"Reemplazo literal del logo; nunca es Velocity"' in prompt
+    assert '"Logo corporativo literal autorizado; nunca es Velocity"' in prompt
     assert '"URL literal original": "https://old.example/logo.png"' in prompt
     assert '"URL literal de destino": "https://new.example/logo.png"' in prompt
     assert "new_logo_url" not in prompt
-    assert "copiá ese valor literal" in prompt
+    assert "Si el cuerpo no contiene un logo y la guía solicita uno" in prompt
+    assert "insertá exactamente la URL literal de destino" in prompt
+
+
+def test_prompt_authorizes_configured_logo_insertion_when_original_has_no_image():
+    config = BrandingConfig(
+        mode="guide",
+        new_logo_url="https://new.example/logo.png",
+    )
+    prompt = adaptation_prompt("Asunto", "<p>Sin logo</p>", config, CONTEXT)
+    assert '"URL literal original": ""' in prompt
+    assert '"URL literal de destino": "https://new.example/logo.png"' in prompt
+    assert "Si el cuerpo no contiene un logo y la guía solicita uno" in prompt
+    assert remote.EMBEDDED_LOGO_PLACEHOLDER not in prompt
+    assert "No uses marcadores internos" in prompt
+
+
+def test_embedded_logo_uses_placeholder_without_sending_base64(monkeypatch):
+    monkeypatch.setattr(remote, "load_adaptation_rules", lambda: ("REGLAS", Path("adaptation_rules.md")))
+    monkeypatch.setattr(remote, "get_style_guide", lambda _: {"configured": True, "content": "# Guía con logo", "hash": "x"})
+    encoded = "iVBORw0KGgo="
+    config = BrandingConfig(
+        mode="guide",
+        logo_source="embedded",
+        embedded_logo_filename="logo.png",
+        embedded_logo_data_url=f"data:image/png;base64,{encoded}",
+    )
+    prompt = adaptation_prompt("Asunto", "<p>Sin logo</p>", config, CONTEXT)
+    assert remote.EMBEDDED_LOGO_PLACEHOLDER in prompt
+    assert encoded not in prompt
+    assert "Conservá ese valor exactamente una vez" in prompt
 
 
 def test_assertiva_guide_centers_button_and_fallback_message():
@@ -448,12 +547,16 @@ def test_assertiva_guide_centers_button_and_fallback_message():
         CONTEXT,
     )
     guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
-    assert "contenedor `text-align:center; margin:30px 0`" in guide_section
-    assert "inmediatamente debajo, centrado" in guide_section
-    assert "reemplazar ese fragmento por un único CTA" in guide_section
-    assert "No dejar otro enlace independiente arriba" in guide_section
-    assert "El destino solo queda visible en el respaldo" in guide_section
-    assert "tanto `href` como texto visible deben copiar exactamente la misma expresión de destino original" in guide_section
+    assert 'style="width:100%;max-width:650px;margin:0 auto' in guide_section
+    assert "tabla de presentación autocontenida" in guide_section
+    assert 'style="margin:30px auto;width:auto"' in guide_section
+    assert "no usar `width=\"100%\"`, `style=\"width:100%\"`, `max-width:100%`" in guide_section
+    assert "`white-space:nowrap`" in guide_section
+    assert 'bgcolor="#ffdd00"' in guide_section
+    assert "No construir el botón solamente con un `a` dentro de un `div`" in guide_section
+    assert "Si el botón no funciona, copie y pegue la siguiente URL en su navegador:" in guide_section
+    assert "no sustituirla por «dirección», «enlace», «vínculo» ni otra variante" in guide_section
+    assert "Botón y enlace alterno deben tener exactamente el mismo destino completo" in guide_section
     assert "$registrationUrl" not in guide_section
 
 
@@ -465,31 +568,29 @@ def test_assertiva_guide_translates_title_and_bolds_only_visible_velocity_values
         CONTEXT,
     )
     guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
-    assert "Usar español neutro, claro y profesional cuando sea el idioma configurado" in guide_section
-    assert "si el original es una frase nominal, traducirlo como frase nominal" in guide_section
-    assert "preferentemente en 2–6 palabras" in guide_section
-    assert "envolver únicamente cada referencia Velocity que representa un dato con un solo `strong`" in guide_section
-    assert "incluidas las ramas condicionales" in guide_section
-    assert "atributos (`href`, `src`, `style`)" in guide_section
-    assert "El enlace visible de respaldo conserva su estilo de enlace, no negrita" in guide_section
+    assert "Idioma recomendado del proyecto: español neutro; tratamiento informal" in guide_section
+    assert "Traducir asunto y texto visible de cada rama" in guide_section
+    assert "Mantener los títulos breves y fieles al tipo de aviso" in guide_section
+    assert "Envolver en un único strong cada expresión Velocity que represente un dato visible" in guide_section
+    assert "No insertar formato dentro de directivas ni atributos como href, src o style" in guide_section
+    assert "El destino visible del enlace de respaldo conserva su estilo de enlace" in guide_section
     assert "firma" in guide_section
-    assert "envolver la expresión completa en un solo `strong`" in guide_section
-    assert "nunca destacar solo una parte" in guide_section
+    assert "envolver la línea completa del equipo en un único strong" in guide_section
+    assert "Conservar literalmente la expresión completa" in guide_section
     assert "${user.name}" not in guide_section
     assert "${verificationURL}" not in guide_section
 
 
-def test_assertiva_guide_contains_neutral_reusable_components_without_foreign_business_data():
+def test_project_guide_contains_reusable_components_without_foreign_source_data():
     prompt = adaptation_prompt("Aviso", "<p>$value</p>", BrandingConfig(mode="guide"), CONTEXT)
     guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
-    assert "Código, token o identificador central" in guide_section
-    assert "Información y estados" in guide_section
-    assert "Nota de seguridad o soporte" in guide_section
-    assert "Listas y comentarios" in guide_section
+    assert "usuario o identificador central" in guide_section
+    assert "Resultados y estados" in guide_section
+    assert "Listas, seguridad y soporte" in guide_section
+    assert "Avisos de seguridad existentes" in guide_section
     assert "#28a745" in guide_section
     assert "#d9534f" in guide_section
     assert "#fff9e6" in guide_section
-    assert "0 2px 4px rgba( 0 , 0 , 0 , 0.1 )" in guide_section
     assert "administraciondeaccesos" not in guide_section.casefold()
     assert "bupa" not in guide_section.casefold()
     assert "identitynow.com" not in guide_section.casefold()
@@ -500,9 +601,104 @@ def test_assertiva_guide_requires_status_and_scheduled_date_boxes():
     prompt = adaptation_prompt("Estado", "<p>Resultado y fechas originales</p>", BrandingConfig(mode="guide"), CONTEXT)
     guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
 
-    assert "Estos bloques son obligatorios" in guide_section
-    assert "Resultado aprobado o exitoso: bloque de éxito verde" in guide_section
-    assert "Resultado denegado, rechazado o fallido: bloque de error rojo" in guide_section
-    assert "Fecha programada de inicio o activación: bloque informativo azul" in guide_section
-    assert "Fecha programada de finalización, remoción o vencimiento: bloque de advertencia amarillo" in guide_section
-    assert "Mantener el bloque dentro de la misma rama condicional del original" in guide_section
+    assert "panel neutro gris" in guide_section
+    assert "borde izquierdo `4px solid #7b8794`" in guide_section
+    assert "panel rojo claro" in guide_section
+    assert "borde izquierdo `4px solid #c62839`" in guide_section
+    assert "aplicar los paneles anteriores por separado" in guide_section
+    assert "Mantener fuera de ambos paneles el encabezado común" in guide_section
+    assert "como encabezado de 16px, color `#00205b`, negrita" in guide_section
+    assert "no moverla fuera de su `#foreach`" in guide_section
+    assert "No envolver directivas" in guide_section
+
+
+def test_project_guide_keeps_optional_access_dates_inline_with_their_item():
+    prompt = adaptation_prompt(
+        "Solicitud",
+        "#if($detail.startDate)<p>${detail.startDate}</p>#end#if($detail.removeDate)<p>${detail.removeDate}</p>#end",
+        BrandingConfig(mode="guide"),
+        CONTEXT,
+    )
+    guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
+
+    assert "mantener cada fecha junto al nombre del elemento al que pertenece" in guide_section
+    assert "`color:#5b6b82`, `font-size:12px`" in guide_section
+    assert "Fecha de inicio de acceso" in guide_section
+    assert "Fecha de finalización de acceso" in guide_section
+    assert "mostrar ambas en el orden original" in guide_section
+    assert "No sacar la fecha del `li`, fila o bloque" in guide_section
+
+
+def test_project_guide_keeps_requester_inside_the_neutral_intro_panel():
+    prompt = adaptation_prompt(
+        "Solicitud",
+        "<p>${requesterName} solicitó acceso en su nombre.</p>",
+        BrandingConfig(mode="guide"),
+        CONTEXT,
+    )
+    guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
+
+    assert "oración introductoria completa dentro de un panel informativo neutro" in guide_section
+    assert "`background-color:#f6f8fb`" in guide_section
+    assert "referencia visible original del solicitante" in guide_section
+    assert "permanecer dentro de esa misma oración" in guide_section
+    assert "No mostrar el solicitante fuera del panel" in guide_section
+
+
+def test_project_guide_highlights_existing_comments_without_changing_velocity():
+    prompt = adaptation_prompt(
+        "Cancelación",
+        "#if($cancelComment)<p>$cancelerName indicó: $cancelComment</p>#end",
+        BrandingConfig(mode="guide"),
+        CONTEXT,
+    )
+    guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
+
+    assert "comentario, observación o motivo" in guide_section
+    assert "borde `1px dashed #cccccc`" in guide_section
+    assert "comentario original en una línea nueva y en cursiva" in guide_section
+    assert "Mantener dentro del recuadro todas las directivas originales" in guide_section
+    assert "No agregar el título «Importante:»" in guide_section
+
+
+def test_project_guide_keeps_cancellation_summary_panel_and_formats_type_heading():
+    prompt = adaptation_prompt(
+        "Cancelación",
+        "#if($emailRecipientName == $requesterName)Su#else La#end solicitud fue cancelada. "
+        "#foreach($type in $requestedObjectDetailsByType.keySet())$type:#end",
+        BrandingConfig(mode="guide"),
+        CONTEXT,
+    )
+    guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
+
+    assert "oración principal que comunica que una solicitud fue cancelada" in guide_section
+    assert "incluidas todas las condiciones originales" in guide_section
+    assert "no mezclar este resumen con el recuadro discontinuo del comentario" in guide_section
+    assert "referencia seguida de dos puntos como encabezado independiente de 16px" in guide_section
+    assert "color `#00205b`" in guide_section
+    assert "inmediatamente antes de la lista de elementos" in guide_section
+    assert "no moverlo fuera del bucle" in guide_section
+
+
+def test_project_guide_styles_individual_access_decisions_by_existing_branch():
+    prompt = adaptation_prompt(
+        "Decisión",
+        "#if($approved)<p>Aprobada</p>#if($removeDate)<p>$removeDate</p>#end#else<p>Rechazada</p>#end",
+        BrandingConfig(mode="guide"),
+        CONTEXT,
+    )
+    guide_section = prompt.split("GUÍA MARKDOWN DEL PROYECTO", 1)[1].split("ASUNTO ORIGINAL", 1)[0]
+
+    assert "Decisión aprobada" in guide_section
+    assert "borde izquierdo `4px solid #28a745`" in guide_section
+    assert "Finalización programada asociada a la aprobación" in guide_section
+    assert "fondo `#fff9e6`" in guide_section
+    assert "borde izquierdo `4px solid #f0ad4e`" in guide_section
+    assert "Decisión rechazada o denegada" in guide_section
+    assert "borde izquierdo `4px solid #d9534f`" in guide_section
+    assert "no puede salir de la rama aprobada" in guide_section
+    assert "panel rojo de decisión debe contener únicamente la oración" in guide_section
+    assert "antes de cualquier condición anidada de comentario" in guide_section
+    assert "completamente fuera del panel rojo" in guide_section
+    assert "párrafo normal sobre fondo blanco" in guide_section
+    assert "no envolver conjuntamente la decisión, el comentario" in guide_section

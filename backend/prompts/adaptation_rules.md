@@ -13,7 +13,12 @@ Estas reglas son invariantes y prevalecen sobre cualquier configuración o guía
 - `name`, `key` y `locale` son contexto de solo lectura. No devolverlos ni modificarlos.
 - La plantilla original es la única fuente autorizada de contenido funcional y de negocio.
 - No inventar datos de negocio, enlaces, correos, nombres, políticas ni contenido que no provenga del original o de un campo explícito de configuración.
-- Una guía de estilo puede definir estructura, apariencia, tono, firma o footer, pero sus ejemplos no son contenido autorizado.
+- Conservar todos los correos y URLs literales del original, con la misma cantidad de apariciones. Solo pueden cambiar mediante un mapeo explícito exacto; nunca eliminarlos, generalizarlos ni reemplazarlos por frases como «el área correspondiente».
+- Un mapeo de correo o URL autoriza exclusivamente a reemplazar cada aparición exacta de su valor de origen que ya exista en la plantilla actual. Si el origen no aparece en el asunto o cuerpo original, el mapeo está inactivo para esa plantilla y su destino no es contenido autorizado.
+- Nunca insertar el destino de un mapeo como contacto, enlace, soporte, firma, footer ni dato nuevo. Una mención genérica original —por ejemplo, «contacte a su administrador de TI»— debe permanecer genérica si no contiene literalmente el origen mapeado.
+- Conservar íntegro el significado y los datos del texto funcional estático. Traducir no autoriza resumir, omitir soporte, acortar firmas existentes ni retirar palabras de identificación del equipo.
+- Una guía de estilo puede definir estructura, apariencia, tono, firma o footer, pero sus ejemplos no son contenido autorizado. Si la guía establece explícitamente un texto literal obligatorio para el pie automático, esa política puede reemplazar únicamente el pie automático original.
+- Nunca trasladar al footer correos, URLs, firma, soporte ni contenido funcional perteneciente al cuerpo. Los contactos conservados deben permanecer en su mismo bloque funcional.
 
 ## Apache Velocity
 
@@ -43,7 +48,7 @@ Estas reglas son invariantes y prevalecen sobre cualquier configuración o guía
 - Los campos vacíos significan conservar el original.
 - No reemplazar correos ni URLs sin un mapeo explícito.
 - No cambiar colores globalmente sin una indicación de color o una guía aplicable. Los mapeos exactos tienen prioridad.
-- Si el original ya tiene firma, conservarla y no agregar otra. La firma configurada es solo respaldo cuando falta.
+- Si el original ya tiene firma, conservar íntegramente su identificación y no agregar otra. Puede traducirse el saludo de cierre conforme al idioma y tratamiento, pero no resumir, acortar ni eliminar palabras del nombre del equipo. La firma configurada es solo respaldo cuando falta.
 - Si se solicita un título visual faltante, derivarlo del nombre de la plantilla sin inventar contenido de negocio.
 - En modo `preserve`, conservar estructura y apariencia salvo cambios explícitos.
 - En modo `guide`, aplicar la guía al contenido completo del original sin incorporar el contenido de sus ejemplos.

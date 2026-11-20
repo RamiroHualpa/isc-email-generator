@@ -117,6 +117,67 @@ def test_translates_only_the_validated_detail_dates_inside_their_branches() -> N
     assert len(prepared.protected_blocks) == 2
 
 
+def test_translates_user_locked_out_dates_with_descriptive_outputs() -> None:
+    body = (
+        "<p>Fue bloqueada el <strong>${timeLocked}</strong> y permanecerá bloqueada "
+        "hasta el <strong>${timeLockedUntil}</strong>.</p>"
+    )
+
+    prepared = prepare_spanish_date_body(
+        body,
+        ["timeLocked", "timeLockedUntil"],
+        "Español",
+    )
+
+    assert "#set($fechaBloqueoEs = $timeLocked.replace" in prepared.body
+    assert "${fechaBloqueoEs}" in prepared.body
+    assert "#set($fechaFinBloqueoEs = $timeLockedUntil.replace" in prepared.body
+    assert "${fechaFinBloqueoEs}" in prepared.body
+    assert prepared.transformed_variables == ("timeLocked", "timeLockedUntil")
+    assert len(prepared.protected_blocks) == 2
+
+
+def test_translates_formatted_requested_object_detail_dates_experimentally() -> None:
+    body = (
+        "#if($requestedObjectDetail.startDate)"
+        "<span>$spTools.formatOffsetDateTimeForEmail($requestedObjectDetail.startDate)</span>"
+        "#end"
+        "#if($requestedObjectDetail.removeDate)"
+        "<span>$spTools.formatOffsetDateTimeForEmail($requestedObjectDetail.removeDate)</span>"
+        "#end"
+    )
+
+    prepared = prepare_spanish_date_body(
+        body,
+        ["requestedObjectDetail.startDate", "requestedObjectDetail.removeDate"],
+        "Español",
+    )
+
+    assert (
+        "#set($fechaInicioEs = "
+        "$spTools.formatOffsetDateTimeForEmail($requestedObjectDetail.startDate).replace"
+    ) in prepared.body
+    assert "${fechaInicioEs}" in prepared.body
+    assert (
+        "#set($fechaFinEs = "
+        "$spTools.formatOffsetDateTimeForEmail($requestedObjectDetail.removeDate).replace"
+    ) in prepared.body
+    assert "${fechaFinEs}" in prepared.body
+    assert prepared.transformed_variables == (
+        "requestedObjectDetail.startDate",
+        "requestedObjectDetail.removeDate",
+    )
+    assert len(prepared.protected_blocks) == 2
+
+    second = prepare_spanish_date_body(
+        prepared.body,
+        ["requestedObjectDetail.startDate", "requestedObjectDetail.removeDate"],
+        "Español",
+    )
+    assert second.body == prepared.body
+    assert len(second.protected_blocks) == 2
+
+
 def test_uses_safe_suffix_when_descriptive_name_already_exists() -> None:
     body = "$fechaExpiracionEs <p>$expires</p>"
     prepared = prepare_spanish_date_body(body, ["expires"], "Spanish")

@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import json
+import base64
 
 import pytest
 from fastapi import HTTPException
 
 from app.date_translation import DATE_NAME_REPLACEMENTS
-from app.main import adapt_template, clear_templates, create_isc_connection, delete_isc_connection, delete_project_style_guide, delete_template, download_result, edit_result, get_project, get_project_style_guide, get_template, import_templates, put_ai_config, put_config, put_project_style_guide, safe_download_filename, update_date_translation
+from app.main import adapt_template, clear_templates, create_isc_connection, delete_isc_connection, delete_project_style_guide, delete_template, download_result, edit_result, embedded_logo_is_grouped_with_heading, get_project, get_project_style_guide, get_template, import_templates, original_has_conditional_heading, prepare_body_with_embedded_logo, put_ai_config, put_config, put_project_style_guide, safe_download_filename, update_date_translation
 from app.models import AIConfigUpdate, AdaptRequest, BrandingConfig, DateTranslationUpdate, EditResultRequest, ImportRequest, LocalImportFile, ISCConnectionInput, StyleGuideUpdate
 from app.providers.base import AdaptationResult
+from app.providers.remote import EMBEDDED_LOGO_PLACEHOLDER
 from app.store import StoreError
 
 
@@ -25,6 +27,90 @@ SAMPLE = {
 <p style=\"color:#112233\">Cliente Viejo</p>""",
     "unrelatedMetadata": {"keep": True},
 }
+
+
+def test_embedded_logo_placeholder_is_materialized_only_after_safe_adaptation(tmp_path, monkeypatch):
+    from app import main, store
+
+    monkeypatch.setattr(store, "DATA_DIR", tmp_path)
+    project = "embedded-logo"
+    imported = import_templates(project, ImportRequest(filename="sample.json", data=[SAMPLE]))
+    internal_id = imported["templates"][0]["internal_id"]
+    image = b"\x89PNG\r\n\x1a\n" + b"logo"
+    data_url = "data:image/png;base64," + base64.b64encode(image).decode("ascii")
+    put_config(project, BrandingConfig(
+        old_logo_url="https://old.example/logo.png",
+        logo_source="embedded",
+        embedded_logo_filename="logo.png",
+        embedded_logo_data_url=data_url,
+    ))
+
+    class EmbeddedLogoProvider:
+        name = "Prueba"
+        is_simulated = False
+
+        def adapt(self, subject, body, config, settings, api_key, context):
+            assert body.count(EMBEDDED_LOGO_PLACEHOLDER) == 1
+            assert "https://old.example/logo.png" not in body
+            return AdaptationResult(subject, body, ["Logo preparado"])
+
+    monkeypatch.setattr(main, "provider_for", lambda _: EmbeddedLogoProvider())
+    result = adapt_template(project, AdaptRequest(internal_id=internal_id))
+    assert data_url in result["result_body"]
+    assert EMBEDDED_LOGO_PLACEHOLDER not in result["result_body"]
+
+
+def test_embedded_logo_is_seeded_when_original_has_no_image(tmp_path, monkeypatch):
+    from app import main, store
+
+    monkeypatch.setattr(store, "DATA_DIR", tmp_path)
+    project = "embedded-logo-without-original"
+    sample = {**SAMPLE, "body": "<div><h2>Bienvenido</h2><p>Hola ${displayName}</p></div>"}
+    imported = import_templates(project, ImportRequest(filename="sample.json", data=[sample]))
+    internal_id = imported["templates"][0]["internal_id"]
+    image = b"\x89PNG\r\n\x1a\n" + b"logo"
+    data_url = "data:image/png;base64," + base64.b64encode(image).decode("ascii")
+    put_config(project, BrandingConfig(
+        logo_source="embedded",
+        embedded_logo_filename="logo.png",
+        embedded_logo_data_url=data_url,
+    ))
+
+    class EmbeddedLogoProvider:
+        name = "Prueba"
+        is_simulated = False
+
+        def adapt(self, subject, body, config, settings, api_key, context):
+            assert not body.startswith(f'<img src="{EMBEDDED_LOGO_PLACEHOLDER}"')
+            assert body.index(EMBEDDED_LOGO_PLACEHOLDER) < body.index("<h2>")
+            assert body.count(EMBEDDED_LOGO_PLACEHOLDER) == 1
+            return AdaptationResult(subject, body, ["Logo conservado"])
+
+    monkeypatch.setattr(main, "provider_for", lambda _: EmbeddedLogoProvider())
+    result = adapt_template(project, AdaptRequest(internal_id=internal_id))
+    assert result["result_body"].count(data_url) == 1
+    assert EMBEDDED_LOGO_PLACEHOLDER not in result["result_body"]
+
+
+def test_embedded_logo_structure_rejects_external_logo_and_accepts_header_group():
+    config = BrandingConfig(logo_source="embedded")
+    prepared = prepare_body_with_embedded_logo("<div><p>Intro</p><h2>Título</h2></div>", config)
+    assert prepared.index(EMBEDDED_LOGO_PLACEHOLDER) < prepared.index("<h2>")
+    assert not prepared.lstrip().startswith("<img")
+
+    valid = f'<div class="header"><img src="{EMBEDDED_LOGO_PLACEHOLDER}"><h2>Título</h2></div>'
+    invalid = f'<img src="{EMBEDDED_LOGO_PLACEHOLDER}"><div class="header"><h2>Título</h2></div>'
+    assert embedded_logo_is_grouped_with_heading(valid)
+    assert not embedded_logo_is_grouped_with_heading(invalid)
+    assert original_has_conditional_heading('<div>#if($failed)<h2>Falló</h2>#else<h2>Éxito</h2>#end</div>')
+    assert not original_has_conditional_heading('<div><h2>Título</h2>#if($optional)<p>Dato</p>#end</div>')
+
+    conditional = prepare_body_with_embedded_logo(
+        '<div>#if($failed)<h2>Falló</h2>#else<h2>Éxito</h2>#end</div>',
+        config,
+    )
+    assert conditional.index(EMBEDDED_LOGO_PLACEHOLDER) < conditional.index('#if($failed)')
+    assert conditional.count(EMBEDDED_LOGO_PLACEHOLDER) == 1
 
 
 def test_download_filename_is_safe_for_untrusted_template_keys():
