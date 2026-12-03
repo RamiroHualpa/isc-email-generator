@@ -261,17 +261,22 @@ def template_logic(client: str, internal_id: str) -> dict[str, Any]:
 
 @mcp.tool()
 def render_preview(client: str, internal_id: str, source: str = "result", choices: dict[str, int] | None = None,
-                   sample_values: dict[str, str] | None = None, loop_repeat: int = 1) -> dict[str, Any]:
-    """Arma la vista previa con la rama elegida de cada condicional (choices: {'1': 0, '2': -1}; -1 = ninguna) y la
-    guarda como HTML. source: original, result o default. Devuelve la ruta del archivo y el asunto."""
+                   sample_values: dict[str, str] | None = None, loop_repeat: int = 1,
+                   subject_choices: dict[str, int] | None = None) -> dict[str, Any]:
+    """Arma la vista previa con la rama elegida de cada condicional del cuerpo (choices: {'1': 0, '2': -1}; -1 = ninguna)
+    y del asunto (subject_choices, p. ej. rechazado {'1': 1}), y la guarda como HTML. source: original, result o
+    default. Devuelve la ruta del archivo y el asunto."""
     data = _call("POST", f"/api/projects/{_client_id(client)}/templates/{internal_id}/preview", json={
         "source": source, "choices": {str(k): int(v) for k, v in (choices or {}).items()},
+        "subject_choices": {str(k): int(v) for k, v in (subject_choices or {}).items()},
         "sample_values": sample_values or {}, "loop_repeat": loop_repeat,
     })
     if not data["body"]["ok"]:
         return {"ok": False, "error": data["body"]["error"]}
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
     suffix = "-".join(f"{k}_{v}" for k, v in sorted((choices or {}).items())) or "primera"
+    if subject_choices:
+        suffix += "-asunto-" + "-".join(f"{k}_{v}" for k, v in sorted(subject_choices.items()))
     path = PREVIEW_DIR / f"{_client_id(client)}-{internal_id}-{source}-{suffix}.html"
     path.write_text(f"<!doctype html><meta charset='utf-8'><title>{internal_id}</title>{data['body']['html']}", encoding="utf-8")
     return {"ok": True, "subject": data["subject"]["html"], "file": str(path), "chains": len(data["outline"]["chains"])}

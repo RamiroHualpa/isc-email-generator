@@ -25,7 +25,7 @@ App local (FastAPI + React) en `C:\Python Scripts\isc-email-generator` (fork de 
 4. `get_inventory(client, source, statuses=[...], priority="Alta")` → presentar totales y la lista priorizada (Alta primero). Estados: `con_errores`, `sin_personalizar`, `en_ingles`, `sin_diseno`, `lista`.
 5. `import_for_design(client, source, keys, base="auto")` (auto = la personalizada si existe, así no se pierde lo que el cliente ya cambió; si no, la estándar).
 6. Por cada plantilla: `get_adaptation_request` → escribir asunto y cuerpo siguiendo **todo** el contrato y la guía → `submit_adaptation`. Revisar `structure_equivalent`, `structure_differences` y `lint_findings`; si algo falla, corregir y reenviar.
-7. Verificar ramas con `template_logic` y `render_preview(choices=...)` (p. ej. aprobado `{ "1": 0 }` y rechazado `{ "1": 1 }`); abrir el HTML generado si hace falta mostrarlo.
+7. Verificar ramas con `template_logic` y `render_preview(choices=..., subject_choices=...)` (p. ej. aprobado `{ "1": 0 }` y rechazado `{ "1": 1 }`; el asunto tiene sus propios condicionales); abrir el HTML generado si hace falta mostrarlo.
 8. Cerrar con un resumen: cuántas se diseñaron, cuáles quedaron con advertencias y qué decide el usuario. Recordar que la revisión final y la publicación se hacen en la app (pestañas Lógica, Validación y Publicar en ISC).
 
 ## Tandas grandes
