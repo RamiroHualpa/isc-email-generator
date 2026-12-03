@@ -1,4 +1,8 @@
-# ISC Email Generator
+# ISC Email Studio
+
+> Fork de [gimenasierra/isc-email-generator](https://github.com/gimenasierra/isc-email-generator) que lo extiende para **migrar todas las plantillas de correo de un tenant por cliente**: clientes con guía y branding propios (Pichincha validado, Compartamos en borrador), **inventario del tenant** (sin personalizar, en inglés, con errores, sin el diseño del cliente), **linter** de Velocity, **vista de ramas** (`#if` aprobado/rechazado, listas) original vs adaptación, y uso desde **Claude** por MCP (`backend/mcp_server.py`) y skill (`skill/isc-email-studio`), con la misma validación que la IA. Análisis y guía de uso: [docs/ESTUDIO.md](docs/ESTUDIO.md).
+
+## Base: ISC Email Generator
 
 Aplicación web local para adaptar notificaciones de email de SailPoint ISC para reutilizarlas con otro branding, otro idioma o la configuración por defecto del proyecto. Ajusta asunto, cuerpo HTML y estilo mediante un modelo de IA o sustitución directa de valores y conserva intactos los metadatos y toda la sintaxis Apache Velocity.
 
@@ -38,7 +42,7 @@ El equipo que genera el ZIP sí necesita Node.js y acceso a PyPI/Python.org. El 
 
 Los siguientes prerrequisitos corresponden al checkout de desarrollo, no al ZIP portable:
 
-- **Python 3.11 o superior** (obligatorio).
+- **Python 3.11 o superior** (obligatorio; probado con 3.14).
 - **Node.js 20 o superior**: necesario solo para la instalación inicial, para compilar el frontend. El repositorio no incluye `frontend/dist`; si copia esa carpeta desde otro equipo, no necesita Node.js.
 - **Clave de un proveedor de IA** (opcional): solo para generar con IA. El modo simulado no requiere ninguna clave.
 - **Credenciales de SailPoint ISC** (opcional): un PAT (Client ID y Client Secret) con scope `sp:scopes:all`, solo si va a cargar plantillas desde ISC o publicar en él.
