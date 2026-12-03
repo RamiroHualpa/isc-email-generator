@@ -210,3 +210,28 @@ def test_external_adaptation_is_validated_like_the_ai(client):
     with_subject = client.post(f"/api/projects/ext/templates/{internal_id}/preview", json={"source": "result", "choices": {"1": 1}, "subject_choices": {"1": 1}}).json()
     assert with_subject["subject"]["html"].endswith("rechazada")
     assert with_subject["subject_outline"]["chains"][0]["id"] == 1
+
+
+def test_concurrent_external_adaptations_are_all_kept(client):
+    from concurrent.futures import ThreadPoolExecutor
+
+    client.post("/api/projects", json={"project_id": "par", "preset": "compartamos"})
+    standard = [{**DEFAULT, "key": f"access_request_decision_{n}"} for n in range(8)]
+    client.post("/api/projects/par/inventory/snapshot", json={"source_id": "s", "standard": standard, "custom": []})
+    imported = client.post("/api/projects/par/inventory/s/import", json={
+        "keys": [{"key": t["key"], "locale": "en"} for t in standard],
+    }).json()
+    ids = imported["imported_ids"]
+    assert len(ids) == 8
+
+    def submit(internal_id):
+        return client.post(f"/api/projects/par/templates/{internal_id}/external-adaptation", json={
+            "subject": "Su solicitud de acceso fue #if($approved)aprobada#{else}rechazada#end",
+            "body": "<p>Hola <strong>$requesterName</strong>,</p>#if($approved)<p>Aprobada.</p>#else<p>Rechazada.</p>#end",
+            "changes": ["Traducción"],
+        }).status_code
+
+    with client, ThreadPoolExecutor(max_workers=8) as pool:
+        assert list(pool.map(submit, ids)) == [200] * 8
+    kept = [client.get(f"/api/projects/par/templates/{i}").json()["result_body"] for i in ids]
+    assert all(kept), "una escritura simultánea pisó a otra"

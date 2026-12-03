@@ -7,6 +7,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from .date_translation import SUPPORTED_DATE_VARIABLES, canonicalize_generated_date_blocks
 from .models import AIConfig, BrandingConfig, TemplateSummary
@@ -89,7 +90,8 @@ def load_project(project_id: str) -> dict[str, Any]:
 def save_project(project_id: str, project: dict[str, Any]) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     path = _path(project_id)
-    temporary = path.with_suffix(".tmp")
+    # Temporal propio de cada guardado: dos escrituras simultáneas no comparten el archivo.
+    temporary = path.with_suffix(f".{uuid4().hex}.tmp")
     temporary.write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
     temporary.replace(path)
 

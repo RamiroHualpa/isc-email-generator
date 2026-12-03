@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from copy import deepcopy
 from collections import Counter
 import hashlib
@@ -50,6 +51,22 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Cada escritura lee el JSON entero del proyecto, cambia una parte y lo reescribe: dos
+# peticiones simultáneas sobre el mismo proyecto se pisaban y una de las dos se perdía.
+# Las que escriben se atienden de a una por proyecto; la vista previa solo lee.
+_PROJECT_WRITE_RE = re.compile(r"^/api/projects/([^/]+)/")
+_project_write_locks: dict[str, asyncio.Lock] = {}
+
+
+@app.middleware("http")
+async def serialize_project_writes(request, call_next):
+    match = _PROJECT_WRITE_RE.match(request.url.path)
+    if request.method in ("GET", "HEAD", "OPTIONS") or not match or request.url.path.endswith("/preview"):
+        return await call_next(request)
+    lock = _project_write_locks.setdefault(match.group(1), asyncio.Lock())
+    async with lock:
+        return await call_next(request)
 
 
 class _LogoStructureParser(HTMLParser):
