@@ -1,4 +1,4 @@
-import type { AIConfig, BrandingConfig, ISCConnection, ISCConnectionInput, ISCImportResult, ISCQueryResult, ISCTemplateType, LocalImportResult, Project, ProviderStatus, PublicationBatchPrepareItem, PublicationRecord, StyleGuide, TemplateDetail, TemplateSummary } from './types'
+import type { AIConfig, ClientProject, Inventory, InventoryImportResult, InventorySource, PreviewSource, ProjectsResponse, TemplateLogic, TemplatePreview, BrandingConfig, ISCConnection, ISCConnectionInput, ISCImportResult, ISCQueryResult, ISCTemplateType, LocalImportResult, Project, ProviderStatus, PublicationBatchPrepareItem, PublicationRecord, StyleGuide, TemplateDetail, TemplateSummary } from './types'
 
 type ApiOptions = RequestInit & { timeoutMs?: number }
 
@@ -80,6 +80,20 @@ async function download(url: string, filename: string): Promise<void> {
 }
 
 export const api = {
+  projects: () => request<ProjectsResponse>('/api/projects'),
+  createProject: (projectId: string, displayName: string, preset: string) =>
+    request<{ project: ClientProject }>('/api/projects', { method: 'POST', body: JSON.stringify({ project_id: projectId, display_name: displayName, preset }) }),
+  inventorySources: (projectId: string) => request<{ sources: InventorySource[] }>(`/api/projects/${projectId}/inventory`),
+  refreshInventory: (projectId: string, connectionId: string) =>
+    request<Inventory>(`/api/projects/${projectId}/isc-connections/${connectionId}/inventory/refresh`, { method: 'POST', timeoutMs: 360_000 }),
+  inventory: (projectId: string, sourceId: string, production: boolean, signal?: AbortSignal) =>
+    request<Inventory>(`/api/projects/${projectId}/inventory/${encodeURIComponent(sourceId)}?production=${production}`, { signal }),
+  importInventory: (projectId: string, sourceId: string, keys: { key: string; locale: string }[], base: 'auto' | 'standard' | 'custom', duplicateStrategy: 'skip' | 'replace' | 'copy') =>
+    request<InventoryImportResult>(`/api/projects/${projectId}/inventory/${encodeURIComponent(sourceId)}/import`, { method: 'POST', body: JSON.stringify({ keys, base, duplicate_strategy: duplicateStrategy }) }),
+  templateLogic: (projectId: string, internalId: string, signal?: AbortSignal) =>
+    request<TemplateLogic>(`/api/projects/${projectId}/templates/${internalId}/logic`, { signal }),
+  templatePreview: (projectId: string, internalId: string, source: PreviewSource, choices: Record<number, number>, sampleValues: Record<string, string>, loopRepeat: number, signal?: AbortSignal) =>
+    request<TemplatePreview>(`/api/projects/${projectId}/templates/${internalId}/preview`, { method: 'POST', body: JSON.stringify({ source, choices, sample_values: sampleValues, loop_repeat: loopRepeat }), signal }),
   project: (projectId: string) => request<Project>(`/api/projects/${projectId}`),
   import: (projectId: string, filename: string, data: unknown) =>
     request<LocalImportResult>(`/api/projects/${projectId}/import`, {

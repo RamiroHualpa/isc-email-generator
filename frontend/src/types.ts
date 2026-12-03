@@ -208,3 +208,41 @@ export type Project = {
   templates: TemplateSummary[]
   provider: ProviderStatus
 }
+
+// --------------------------------------------------------------------------- ISC Email Studio
+
+export type ClientProject = { project_id: string; display_name: string; preset: string; templates: number; connections: number }
+export type ClientPreset = { id: string; display_name: string; description: string; status: string; pending_decisions: string[] }
+export type ProjectsResponse = { projects: ClientProject[]; presets: ClientPreset[] }
+
+export type Finding = { code: string; severity: 'error' | 'warning' | 'info' | string; message: string; excerpt: string; suggestion: string }
+export type LintReport = { findings: Finding[]; errors: number; warnings: number }
+
+export type InventorySource = { source_id: string; source_label: string; origin: string; read_at: string; standard: number; custom: number }
+export type InventoryLocal = { internal_id: string; has_result: boolean; suspicious: boolean; published: boolean; base: string }
+export type InventoryRow = {
+  key: string; locale: string; name: string; nombre_es: string; prioridad: string; categoria: string
+  customized: boolean; status: string; status_label: string; language: string; treatment: string; has_design: boolean
+  errors: number; warnings: number; findings: Finding[]; subject: string; modified: string; local: InventoryLocal | null
+}
+export type Inventory = {
+  source_label: string; read_at: string
+  totals: Record<string, number>; status_labels: Record<string, string>; design_markers: string[]
+  rows: InventoryRow[]; other_media?: { standard: number; custom: number }
+}
+export type InventoryImportResult = { imported: number; skipped: number; replaced: number; copied: number; adaptations_removed: number; imported_ids: string[]; missing: unknown[] }
+
+export type OutlineBranch = { index: number; keyword: string; condition: string; label: string }
+export type OutlineChain = { id: number; path: string[]; branches: OutlineBranch[]; has_else: boolean; preview_text: string[] }
+export type OutlineLoop = { id: number; header: string; path: string[] }
+export type Outline = { ok: boolean; error: string; chains: OutlineChain[]; loops: OutlineLoop[] }
+export type LogicSide = { subject_outline: Outline; body_outline: Outline; lint: LintReport }
+export type StructureComparison = { equivalent: boolean; differences: string[] }
+export type TemplateLogic = {
+  original: LogicSide; result: LogicSide | null
+  comparison: { subject: StructureComparison; body: StructureComparison } | null
+  default_available: boolean
+}
+export type PreviewSource = 'original' | 'result' | 'default'
+export type RenderedPart = { ok: boolean; error?: string; html: string }
+export type TemplatePreview = { subject: RenderedPart; body: RenderedPart; outline: Outline }
