@@ -1,0 +1,15 @@
+{
+  "display_name": "Banco Pichincha Perú",
+  "description": "Diseño 5 del catálogo de octubre de 2026: cabecera azul #00205b con franja amarilla #ffdd00, tabla de datos azul, botón amarillo y pie azul. Guía validada al cargar las 124 plantillas de bpp-sb (noviembre de 2026).",
+  "status": "validada",
+  "pending_decisions": [],
+  "design_markers": ["#00205b", "#ffdd00"],
+  "branding": {
+    "target_language": "Español neutro",
+    "generate_missing_title": true,
+    "new_client_name": "Banco Pichincha Perú",
+    "treatment": "Informal (tú)",
+    "signature": "Saludos,\nEquipo de Gestión de Identidades y Accesos TI",
+    "mode": "guide"
+  }
+}

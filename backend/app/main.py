@@ -42,7 +42,7 @@ from .store import (
 from .velocity import missing_literal_destinations, unexpected_literal_emails, validate_velocity
 
 
-app = FastAPI(title="ISC Email Generator API", version="0.1.0")
+app = FastAPI(title="ISC Email Studio API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -632,6 +632,75 @@ def clear_templates(project_id: str):
     return {"deleted": deleted, "templates": []}
 
 
+def store_adaptation(
+    project_id: str,
+    project: dict,
+    item: dict,
+    config: BrandingConfig,
+    adaptation,
+    provider_label: str,
+    rejection_prefix: str,
+    rejection_suffix: str,
+):
+    """Valida una adaptación (de un proveedor de IA o escrita por Claude) y la guarda.
+
+    Aplica exactamente los mismos controles en ambos casos: Velocity, correos, URLs y logo.
+    """
+    subject_field, body_field, subject, body = editable_content(item["original"])
+    embedded_logo_active = config.logo_source == "embedded" and bool(config.embedded_logo_data_url)
+    validation, unsafe_changes = validate_ai_adaptation(
+        subject,
+        body,
+        adaptation,
+        config,
+        (),
+    )
+    if embedded_logo_active:
+        placeholder_count = adaptation.body.count(EMBEDDED_LOGO_PLACEHOLDER)
+        if placeholder_count != 1:
+            unsafe_changes.append(
+                "el logo embebido debía aparecer exactamente una vez mediante el placeholder protegido "
+                f"y apareció {placeholder_count} veces"
+            )
+        elif (
+            config.mode == "guide"
+            and not original_has_conditional_heading(body)
+            and not embedded_logo_is_grouped_with_heading(adaptation.body)
+        ):
+            unsafe_changes.append(
+                "el logo embebido quedó fuera del bloque estructural que contiene el título de la cabecera"
+            )
+    elif EMBEDDED_LOGO_PLACEHOLDER in adaptation.body:
+        unsafe_changes.append(
+            "la IA utilizó un marcador interno de logo aunque la configuración exige una URL HTTPS literal"
+        )
+    if unsafe_changes:
+        raise HTTPException(
+            status_code=502 if rejection_prefix.startswith("La IA") else 422,
+            detail=rejection_prefix + "; ".join(unsafe_changes) + rejection_suffix,
+        )
+    result = deepcopy(item["original"])
+    result[subject_field] = adaptation.subject
+    result[body_field] = (
+        adaptation.body.replace(EMBEDDED_LOGO_PLACEHOLDER, config.embedded_logo_data_url, 1)
+        if embedded_logo_active
+        else adaptation.body
+    )
+    item["result"] = result
+    item["validation"] = validation.model_dump()
+    item["adaptation_baseline"] = {"subject": subject, "body": body}
+    item["protected_velocity_blocks"] = []
+    item["date_translation"] = None
+    item["actions"] = [
+        provider_label,
+        *adaptation.changes,
+    ]
+    item["adaptation_config_signature"] = adaptation_signature(project["config"], project["ai_config"], project_style_hash(project))
+    item["publication_preparation"] = None
+    save_project(project_id, project)
+    return validation
+
+
 @app.post("/api/projects/{project_id}/adapt")
 def adapt_template(project_id: str, request: AdaptRequest):
     project = load_project(project_id)
@@ -664,60 +733,12 @@ def adapt_template(project_id: str, request: AdaptRequest):
         )
     except ProviderError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-    validation, unsafe_changes = validate_ai_adaptation(
-        subject,
-        body,
-        adaptation,
-        config,
-        (),
-    )
-    if embedded_logo_active:
-        placeholder_count = adaptation.body.count(EMBEDDED_LOGO_PLACEHOLDER)
-        if placeholder_count != 1:
-            unsafe_changes.append(
-                "el logo embebido debía aparecer exactamente una vez mediante el placeholder protegido "
-                f"y apareció {placeholder_count} veces"
-            )
-        elif (
-            config.mode == "guide"
-            and not original_has_conditional_heading(body)
-            and not embedded_logo_is_grouped_with_heading(adaptation.body)
-        ):
-            unsafe_changes.append(
-                "el logo embebido quedó fuera del bloque estructural que contiene el título de la cabecera"
-            )
-    elif EMBEDDED_LOGO_PLACEHOLDER in adaptation.body:
-        unsafe_changes.append(
-            "la IA utilizó un marcador interno de logo aunque la configuración exige una URL HTTPS literal"
-        )
-    if unsafe_changes:
-        raise HTTPException(
-            status_code=502,
-            detail=(
-                "La IA devolvió una adaptación insegura y no se guardó: "
-                + "; ".join(unsafe_changes)
-                + ". Probá nuevamente o elegí otro modelo."
-            ),
-        )
-    result = deepcopy(item["original"])
-    result[subject_field] = adaptation.subject
-    result[body_field] = (
-        adaptation.body.replace(EMBEDDED_LOGO_PLACEHOLDER, config.embedded_logo_data_url, 1)
-        if embedded_logo_active
-        else adaptation.body
-    )
-    item["result"] = result
-    item["validation"] = validation.model_dump()
-    item["adaptation_baseline"] = {"subject": subject, "body": body}
-    item["protected_velocity_blocks"] = []
-    item["date_translation"] = None
-    item["actions"] = [
+    store_adaptation(
+        project_id, project, item, config, adaptation,
         f"Proveedor: {selected_provider.name} ({ai_config.model or 'sin modelo'})",
-        *adaptation.changes,
-    ]
-    item["adaptation_config_signature"] = adaptation_signature(project["config"], project["ai_config"], project_style_hash(project))
-    item["publication_preparation"] = None
-    save_project(project_id, project)
+        "La IA devolvió una adaptación insegura y no se guardó: ",
+        ". Probá nuevamente o elegí otro modelo.",
+    )
     return get_template(project_id, request.internal_id)
 
 
@@ -1010,6 +1031,11 @@ def publish_publication_batch(project_id: str, request: PublicationBatchConfirmR
         "transactional": False,
         "items": results,
     }
+
+
+from .studio_routes import router as studio_router  # noqa: E402
+
+app.include_router(studio_router)
 
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"

@@ -1,0 +1,21 @@
+{
+  "display_name": "Compartamos Banco (Perú)",
+  "description": "Diseño base derivado del de Pichincha con la paleta del logo de Compartamos: cabecera blanca con franja naranja #ffa300 y borde magenta #ce0058, tabla y botón magenta, pie magenta.",
+  "status": "borrador",
+  "pending_decisions": [
+    "Tratamiento: «usted» (propuesto) o «tú»",
+    "Texto del pie automático",
+    "Firma del equipo",
+    "URL HTTPS pública del logo (subirlo al branding del tenant)",
+    "Títulos de la plantilla de bienvenida"
+  ],
+  "design_markers": ["#ce0058", "#ffa300"],
+  "branding": {
+    "target_language": "Español neutro",
+    "generate_missing_title": true,
+    "new_client_name": "Compartamos Banco",
+    "treatment": "Formal (usted)",
+    "signature": "Saludos,\nEquipo de Gestión de Identidades y Accesos TI",
+    "mode": "guide"
+  }
+}

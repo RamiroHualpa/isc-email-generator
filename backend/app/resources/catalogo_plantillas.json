@@ -1,0 +1,625 @@
+{
+ "descripcion": "Catálogo de claves de notificación de correo de ISC: nombre en español, prioridad sugerida y categoría. Alta = llega a usuarios finales, solicitantes o aprobadores; Media = certificaciones, SoD y tareas; Baja = técnicas o de administradores.",
+ "plantillas": {
+  "access_request_decision": {
+   "nombre_es": "Decisión sobre la solicitud de acceso (al solicitante)",
+   "prioridad": "Alta",
+   "categoria": "Solicitudes de acceso"
+  },
+  "access_request_decision_email_for_requested-for_identity": {
+   "nombre_es": "Decisión sobre el acceso solicitado para otra persona (al beneficiario)",
+   "prioridad": "Alta",
+   "categoria": "Solicitudes de acceso"
+  },
+  "access_request_reviewer": {
+   "nombre_es": "Nueva solicitud de acceso para revisar (al aprobador)",
+   "prioridad": "Alta",
+   "categoria": "Solicitudes de acceso"
+  },
+  "access_request_submitted_email_for_requester_after_validation": {
+   "nombre_es": "Solicitud de acceso enviada (al solicitante)",
+   "prioridad": "Alta",
+   "categoria": "Solicitudes de acceso"
+  },
+  "access_request_submitted_email_for_requested-for_identity": {
+   "nombre_es": "Alguien solicitó acceso en su nombre (al beneficiario)",
+   "prioridad": "Alta",
+   "categoria": "Solicitudes de acceso"
+  },
+  "pending_access_request_cancelled": {
+   "nombre_es": "Solicitud de acceso pendiente cancelada",
+   "prioridad": "Alta",
+   "categoria": "Solicitudes de acceso"
+  },
+  "access_request_reassignment": {
+   "nombre_es": "Solicitud de acceso reasignada a otro aprobador",
+   "prioridad": "Alta",
+   "categoria": "Solicitudes de acceso"
+  },
+  "access_request_for_identity_with_multiple_accounts_failed": {
+   "nombre_es": "Falló la solicitud de acceso: la identidad tiene varias cuentas",
+   "prioridad": "Alta",
+   "categoria": "Solicitudes de acceso"
+  },
+  "approval_request_reminder": {
+   "nombre_es": "Recordatorio de aprobación pendiente",
+   "prioridad": "Alta",
+   "categoria": "Solicitudes de acceso"
+  },
+  "access_revoke_request_submitted_email_for_requested-for_identity": {
+   "nombre_es": "Solicitaron revocar su acceso (al beneficiario)",
+   "prioridad": "Alta",
+   "categoria": "Revocaciones"
+  },
+  "access_revoke_request_submitted_email_for_requester_identity": {
+   "nombre_es": "Solicitud de revocación enviada (al solicitante)",
+   "prioridad": "Alta",
+   "categoria": "Revocaciones"
+  },
+  "access_revoke_request_decision_for_requester": {
+   "nombre_es": "Decisión sobre la solicitud de revocación (al solicitante)",
+   "prioridad": "Alta",
+   "categoria": "Revocaciones"
+  },
+  "access_revoke_request_decision_email_for_requested-for_identity": {
+   "nombre_es": "Decisión sobre la revocación de su acceso (al beneficiario)",
+   "prioridad": "Alta",
+   "categoria": "Revocaciones"
+  },
+  "access_revoke_request_reviewer": {
+   "nombre_es": "Nueva solicitud de revocación para revisar (al aprobador)",
+   "prioridad": "Alta",
+   "categoria": "Revocaciones"
+  },
+  "access_revoke_approval_reassignment": {
+   "nombre_es": "Aprobación de revocación reasignada",
+   "prioridad": "Alta",
+   "categoria": "Revocaciones"
+  },
+  "access_sunset_date_reminder": {
+   "nombre_es": "Recordatorio: se acerca la fecha de fin de un acceso",
+   "prioridad": "Alta",
+   "categoria": "Vencimiento de accesos"
+  },
+  "certification_end_date_modified_notification": {
+   "nombre_es": "Se modificó la fecha de fin de un acceso",
+   "prioridad": "Alta",
+   "categoria": "Vencimiento de accesos"
+  },
+  "approval_request_notification": {
+   "nombre_es": "Aprobación asignada",
+   "prioridad": "Alta",
+   "categoria": "Aprobaciones (nuevo motor de aprobaciones)"
+  },
+  "approval_completed_notification": {
+   "nombre_es": "Aprobación completada",
+   "prioridad": "Alta",
+   "categoria": "Aprobaciones (nuevo motor de aprobaciones)"
+  },
+  "approval_commented_notification": {
+   "nombre_es": "Comentario en una aprobación",
+   "prioridad": "Alta",
+   "categoria": "Aprobaciones (nuevo motor de aprobaciones)"
+  },
+  "approval_request_escalation_approver": {
+   "nombre_es": "Aprobación escalada (al aprobador)",
+   "prioridad": "Alta",
+   "categoria": "Aprobaciones (nuevo motor de aprobaciones)"
+  },
+  "approval_request_escalation_requester": {
+   "nombre_es": "Aprobación escalada (al solicitante)",
+   "prioridad": "Alta",
+   "categoria": "Aprobaciones (nuevo motor de aprobaciones)"
+  },
+  "approval_request_timeout": {
+   "nombre_es": "Aprobación vencida por tiempo",
+   "prioridad": "Alta",
+   "categoria": "Aprobaciones (nuevo motor de aprobaciones)"
+  },
+  "user_invitation-custom": {
+   "nombre_es": "Invitación a usar ISC (bienvenida)",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_forgot_user_name": {
+   "nombre_es": "Olvidé mi nombre de usuario",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_locked_out": {
+   "nombre_es": "Cuenta bloqueada",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_unlocked": {
+   "nombre_es": "Cuenta desbloqueada",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_unlock_token": {
+   "nombre_es": "Código de desbloqueo de cuenta",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_password_changed": {
+   "nombre_es": "Contraseña actualizada",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_password_expiration": {
+   "nombre_es": "Vencimiento de contraseña",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_password_reset_token": {
+   "nombre_es": "Código de restablecimiento de contraseña",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_verification_token": {
+   "nombre_es": "Restablecimiento de contraseña de cuenta",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "onboarding_password_reset": {
+   "nombre_es": "Restablecimiento de contraseña del alta (onboarding)",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_app_password_changed": {
+   "nombre_es": "Contraseña de aplicación cambiada",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_authentication_setting_change": {
+   "nombre_es": "Cambio en las preferencias de autenticación",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_user_new_account_notification": {
+   "nombre_es": "Cuenta nueva aprovisionada",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_lifecycle_state_change": {
+   "nombre_es": "Cambio de estado del ciclo de vida (lifecycle state)",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "account_request_submitted": {
+   "nombre_es": "Solicitud de cuenta enviada",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "account_request_failed": {
+   "nombre_es": "Falló la solicitud de cuenta",
+   "prioridad": "Alta",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "account_deletion_request_completed": {
+   "nombre_es": "Eliminación de cuenta completada",
+   "prioridad": "Media",
+   "categoria": "Cuenta y contraseña del usuario"
+  },
+  "cloud_manual_work_item_summary": {
+   "nombre_es": "Resumen diario de tareas pendientes",
+   "prioridad": "Media",
+   "categoria": "Tareas manuales y reasignaciones"
+  },
+  "pending_manual_changes": {
+   "nombre_es": "Cambios manuales pendientes",
+   "prioridad": "Media",
+   "categoria": "Tareas manuales y reasignaciones"
+  },
+  "remediation_work_item": {
+   "nombre_es": "Tarea de remediación",
+   "prioridad": "Media",
+   "categoria": "Tareas manuales y reasignaciones"
+  },
+  "task_reassignment": {
+   "nombre_es": "Tarea reasignada",
+   "prioridad": "Media",
+   "categoria": "Tareas manuales y reasignaciones"
+  },
+  "work_item_forward": {
+   "nombre_es": "Tarea reenviada",
+   "prioridad": "Media",
+   "categoria": "Tareas manuales y reasignaciones"
+  },
+  "work_reassignment_created": {
+   "nombre_es": "Reasignación de trabajo creada",
+   "prioridad": "Media",
+   "categoria": "Tareas manuales y reasignaciones"
+  },
+  "work_reassignment_updated": {
+   "nombre_es": "Reasignación de trabajo actualizada",
+   "prioridad": "Media",
+   "categoria": "Tareas manuales y reasignaciones"
+  },
+  "campaign_activated_notification": {
+   "nombre_es": "Campaña de certificación iniciada",
+   "prioridad": "Media",
+   "categoria": "Certificaciones"
+  },
+  "certification_due_reminder": {
+   "nombre_es": "Recordatorio de vencimiento de certificación",
+   "prioridad": "Media",
+   "categoria": "Certificaciones"
+  },
+  "certification_reassignment": {
+   "nombre_es": "Certificación reasignada",
+   "prioridad": "Media",
+   "categoria": "Certificaciones"
+  },
+  "certification_subjects_items_reassignment": {
+   "nombre_es": "Identidades o ítems de certificación reasignados",
+   "prioridad": "Media",
+   "categoria": "Certificaciones"
+  },
+  "certification": {
+   "nombre_es": "Campaña de certificación iniciada (legacy)",
+   "prioridad": "Baja",
+   "categoria": "Certificaciones"
+  },
+  "certification_due": {
+   "nombre_es": "Recordatorio de vencimiento de certificación (legacy)",
+   "prioridad": "Baja",
+   "categoria": "Certificaciones"
+  },
+  "bulk_reassignment": {
+   "nombre_es": "Reasignación de certificación (legacy)",
+   "prioridad": "Baja",
+   "categoria": "Certificaciones"
+  },
+  "campaign_template_pregen_notification": {
+   "nombre_es": "Pregeneración de plantilla de campaña",
+   "prioridad": "Baja",
+   "categoria": "Certificaciones"
+  },
+  "scheduled_campaign_template_pre_generation_notification": {
+   "nombre_es": "Pregeneración programada de plantilla de campaña",
+   "prioridad": "Baja",
+   "categoria": "Certificaciones"
+  },
+  "sod_conflicts_on_access_request_notification": {
+   "nombre_es": "Conflictos SoD en una solicitud de acceso",
+   "prioridad": "Media",
+   "categoria": "SoD y modelo de acceso"
+  },
+  "sod_policy_scheduled_evaluation": {
+   "nombre_es": "Evaluación programada de política SoD",
+   "prioridad": "Media",
+   "categoria": "SoD y modelo de acceso"
+  },
+  "sod_violation_owner_notification": {
+   "nombre_es": "Violación de política SoD (al dueño)",
+   "prioridad": "Media",
+   "categoria": "SoD y modelo de acceso"
+  },
+  "policy_version_changed_while_disabled": {
+   "nombre_es": "Política modificada mientras estaba deshabilitada",
+   "prioridad": "Baja",
+   "categoria": "SoD y modelo de acceso"
+  },
+  "access_profile_owner_approval_notification": {
+   "nombre_es": "Aprobación del dueño del access profile",
+   "prioridad": "Media",
+   "categoria": "SoD y modelo de acceso"
+  },
+  "access_profile_cleanup_notification": {
+   "nombre_es": "Limpieza de access profiles",
+   "prioridad": "Baja",
+   "categoria": "SoD y modelo de acceso"
+  },
+  "privilege_recommendation_review_notification": {
+   "nombre_es": "Recomendación de entitlement privilegiado para revisar",
+   "prioridad": "Baja",
+   "categoria": "SoD y modelo de acceso"
+  },
+  "regen_sed_notification": {
+   "nombre_es": "Descripciones de entitlements regeneradas con IA",
+   "prioridad": "Baja",
+   "categoria": "SoD y modelo de acceso"
+  },
+  "subscription_notification": {
+   "nombre_es": "Notificación de suscripción",
+   "prioridad": "Baja",
+   "categoria": "SoD y modelo de acceso"
+  },
+  "non_employee_approval_required": {
+   "nombre_es": "Revisión de cuenta de no empleado (NELM)",
+   "prioridad": "Baja",
+   "categoria": "No empleados de ISC (NELM)"
+  },
+  "non_employee_request_created": {
+   "nombre_es": "Solicitud de no empleado creada (NELM)",
+   "prioridad": "Baja",
+   "categoria": "No empleados de ISC (NELM)"
+  },
+  "non_employee_request_action_completed": {
+   "nombre_es": "Resultado de la solicitud de no empleado (NELM)",
+   "prioridad": "Baja",
+   "categoria": "No empleados de ISC (NELM)"
+  },
+  "non_employee_term_end_date_near": {
+   "nombre_es": "Recordatorio de fecha de fin de no empleados (NELM)",
+   "prioridad": "Baja",
+   "categoria": "No empleados de ISC (NELM)"
+  },
+  "non_employee_bulk_import_failed_email_notification": {
+   "nombre_es": "Falló la carga masiva de no empleados (NELM)",
+   "prioridad": "Baja",
+   "categoria": "No empleados de ISC (NELM)"
+  },
+  "non_employee_bulk_import_passed_email_notification": {
+   "nombre_es": "Carga masiva de no empleados exitosa (NELM)",
+   "prioridad": "Baja",
+   "categoria": "No empleados de ISC (NELM)"
+  },
+  "jit_access_request_assignment": {
+   "nombre_es": "Asignación de solicitud de acceso just-in-time",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_activation_extended": {
+   "nombre_es": "Activación just-in-time extendida",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_activation_extended_for_requested-for_identity": {
+   "nombre_es": "Activación just-in-time extendida (al beneficiario)",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_activation_failed": {
+   "nombre_es": "Falló la activación just-in-time",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_activation_failed_for_requested-for_identity": {
+   "nombre_es": "Falló la activación just-in-time (al beneficiario)",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_activation_fifteen_min": {
+   "nombre_es": "Activación just-in-time: aviso de 15 minutos",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_activation_fifteen_min_for_requested-for_identity": {
+   "nombre_es": "Activación just-in-time: aviso de 15 minutos (al beneficiario)",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_activation_ready": {
+   "nombre_es": "Activación just-in-time lista",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_activation_ready_for_requested-for_identity": {
+   "nombre_es": "Activación just-in-time lista (al beneficiario)",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_assignment_converted_to_jit": {
+   "nombre_es": "Acceso permanente convertido a just-in-time",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_deactivation": {
+   "nombre_es": "Acceso just-in-time desactivado",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "jit_deprovision_failed": {
+   "nombre_es": "Falló la baja del acceso just-in-time",
+   "prioridad": "Baja",
+   "categoria": "Acceso just-in-time"
+  },
+  "machine_account_creation_request_completed": {
+   "nombre_es": "Creación de cuenta de máquina completada",
+   "prioridad": "Baja",
+   "categoria": "Cuentas de máquina y aplicaciones"
+  },
+  "new_machine_account_assigned": {
+   "nombre_es": "Cuenta de máquina asignada",
+   "prioridad": "Baja",
+   "categoria": "Cuentas de máquina y aplicaciones"
+  },
+  "new_applications_discovered_notification": {
+   "nombre_es": "Aplicaciones nuevas descubiertas",
+   "prioridad": "Baja",
+   "categoria": "Cuentas de máquina y aplicaciones"
+  },
+  "resource_lifecycle_request_notification_completed": {
+   "nombre_es": "Solicitud de ciclo de vida de recurso completada",
+   "prioridad": "Baja",
+   "categoria": "Cuentas de máquina y aplicaciones"
+  },
+  "resource_lifecycle_request_notification_failed": {
+   "nombre_es": "Falló la solicitud de ciclo de vida de recurso",
+   "prioridad": "Baja",
+   "categoria": "Cuentas de máquina y aplicaciones"
+  },
+  "cloud_system_notification_apps": {
+   "nombre_es": "Salud de aplicaciones",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "cloud_system_notification_identities": {
+   "nombre_es": "Errores de identidades",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "cloud_system_notification_sources": {
+   "nombre_es": "Salud de fuentes",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "cloud_system_notification_vas": {
+   "nombre_es": "Salud del Virtual Appliance",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "va_error_state_active_notification": {
+   "nombre_es": "Virtual Appliance en estado de error",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "va_error_state_resolved_notification": {
+   "nombre_es": "Virtual Appliance: error resuelto",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "va_out_of_date_auto_pref": {
+   "nombre_es": "Virtual Appliance desactualizado",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "va_pinned_component_expiration_notification": {
+   "nombre_es": "Vencimiento de componente fijado del Virtual Appliance",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "va_unpinned_notification": {
+   "nombre_es": "Componente del Virtual Appliance desfijado",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "express_source_aggregation_status": {
+   "nombre_es": "Estado de agregación de fuente express",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "account_correlation_recommendation": {
+   "nombre_es": "Recomendaciones de correlación completas",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "account_correlation_statistics_recommendation": {
+   "nombre_es": "Prueba de correlación de cuentas completa",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "create_account_policy_recommendation": {
+   "nombre_es": "Recomendaciones de política de creación de cuentas completas",
+   "prioridad": "Baja",
+   "categoria": "Salud del tenant y del VA"
+  },
+  "SOURCE_CONFIG_COLLAB_ASSIGNEE_REASSIGN": {
+   "nombre_es": "Colaboración de fuente reasignada por el asignado",
+   "prioridad": "Baja",
+   "categoria": "Colaboración en la configuración de fuentes"
+  },
+  "source_config_collab_changes_required": {
+   "nombre_es": "Colaboración de fuente: cambios requeridos",
+   "prioridad": "Baja",
+   "categoria": "Colaboración en la configuración de fuentes"
+  },
+  "source_config_collab_in_progress": {
+   "nombre_es": "Colaboración de fuente en curso",
+   "prioridad": "Baja",
+   "categoria": "Colaboración en la configuración de fuentes"
+  },
+  "source_config_collab_in_review": {
+   "nombre_es": "Colaboración de fuente en revisión",
+   "prioridad": "Baja",
+   "categoria": "Colaboración en la configuración de fuentes"
+  },
+  "source_config_collab_pending_access": {
+   "nombre_es": "Colaboración de fuente: acceso pendiente",
+   "prioridad": "Baja",
+   "categoria": "Colaboración en la configuración de fuentes"
+  },
+  "source_config_collab_reassign": {
+   "nombre_es": "Colaboración de fuente reasignada",
+   "prioridad": "Baja",
+   "categoria": "Colaboración en la configuración de fuentes"
+  },
+  "source_config_collab_revoke_user_level": {
+   "nombre_es": "Colaboración de fuente: se quitó al asignado",
+   "prioridad": "Baja",
+   "categoria": "Colaboración en la configuración de fuentes"
+  },
+  "source_config_collaboration_comments": {
+   "nombre_es": "Comentario en colaboración de fuente",
+   "prioridad": "Baja",
+   "categoria": "Colaboración en la configuración de fuentes"
+  },
+  "das_alert_rule": {
+   "nombre_es": "DAS: regla de alerta",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "das_campaign_assigned": {
+   "nombre_es": "DAS: campaña asignada a revisores",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "das_campaign_reminder": {
+   "nombre_es": "DAS: recordatorio de campaña",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "das_campaign_revocation_failure": {
+   "nombre_es": "DAS: falló la revocación de campaña",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "das_campaign_revocation_success": {
+   "nombre_es": "DAS: revocación de campaña exitosa",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "das_owner_election_assignment": {
+   "nombre_es": "DAS: dueño de datos identificado",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "das_owner_election_invite": {
+   "nombre_es": "DAS: tarea de elección de dueño en espera",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "das_owner_election_reminder": {
+   "nombre_es": "DAS: nueva tarea de elección de dueño",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "das_owner_election_reviewer_invite": {
+   "nombre_es": "DAS: tarea de revisión de elección de dueño",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "das_report_created": {
+   "nombre_es": "DAS: informe creado",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "das_report_shared": {
+   "nombre_es": "DAS: informe compartido",
+   "prioridad": "Baja",
+   "categoria": "Data Access Security"
+  },
+  "saf_aws_onboarding_fail": {
+   "nombre_es": "Incorporación de AWS fallida",
+   "prioridad": "Baja",
+   "categoria": "Agentic Fabric / AWS"
+  },
+  "saf_aws_onboarding_partial": {
+   "nombre_es": "Incorporación de AWS parcial",
+   "prioridad": "Baja",
+   "categoria": "Agentic Fabric / AWS"
+  },
+  "saf_aws_onboarding_success": {
+   "nombre_es": "Incorporación de AWS completada",
+   "prioridad": "Baja",
+   "categoria": "Agentic Fabric / AWS"
+  },
+  "saf_onboarding_source_assigned": {
+   "nombre_es": "Fuente asignada para incorporación (Agentic Fabric)",
+   "prioridad": "Baja",
+   "categoria": "Agentic Fabric / AWS"
+  }
+ }
+}
