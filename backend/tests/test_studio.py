@@ -201,3 +201,6 @@ def test_external_adaptation_is_validated_like_the_ai(client):
     assert logic["comparison"]["body"]["equivalent"]
     preview = client.post(f"/api/projects/ext/templates/{internal_id}/preview", json={"source": "result", "choices": {"1": 1}}).json()
     assert "rechazada" in preview["body"]["html"] and "aprobada" not in preview["body"]["html"]
+    with_subject = client.post(f"/api/projects/ext/templates/{internal_id}/preview", json={"source": "result", "choices": {"1": 1}, "subject_choices": {"1": 1}}).json()
+    assert with_subject["subject"]["html"].endswith("rechazada")
+    assert with_subject["subject_outline"]["chains"][0]["id"] == 1

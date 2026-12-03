@@ -83,6 +83,8 @@
 .scenario-buttons { display: flex; gap: 6px; flex-wrap: wrap; }.scenario-buttons .button { padding: 6px 9px; font-size: 11px; }
 .logic-tree { display: flex; flex-direction: column; gap: 10px; }
 .logic-chain { border: 1px solid #dbe4ea; border-radius: 7px; padding: 8px 10px 10px; margin: 0; min-width: 0; background: #fafcfd; }
+.subject-logic { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed #dbe4ea; }
+.subject-logic > strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #52616b; margin-bottom: 6px; }
 .logic-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: #5a6b7d; background: #e9edf2; border-radius: 4px; padding: 2px 6px; }
 .logic-branch { border-left: 2px solid transparent; padding: 4px 0 4px 8px; margin-top: 4px; }.logic-branch.active { border-left-color: var(--accent); background: #f2f9fd; border-radius: 0 5px 5px 0; }
 .logic-branch-radio { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; cursor: pointer; }.logic-branch-radio input { margin-top: 3px; }.logic-branch-radio.none { padding: 4px 0 0 8px; color: #6a7888; }

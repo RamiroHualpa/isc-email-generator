@@ -92,8 +92,8 @@ export const api = {
     request<InventoryImportResult>(`/api/projects/${projectId}/inventory/${encodeURIComponent(sourceId)}/import`, { method: 'POST', body: JSON.stringify({ keys, base, duplicate_strategy: duplicateStrategy }) }),
   templateLogic: (projectId: string, internalId: string, signal?: AbortSignal) =>
     request<TemplateLogic>(`/api/projects/${projectId}/templates/${internalId}/logic`, { signal }),
-  templatePreview: (projectId: string, internalId: string, source: PreviewSource, choices: Record<number, number>, sampleValues: Record<string, string>, loopRepeat: number, signal?: AbortSignal) =>
-    request<TemplatePreview>(`/api/projects/${projectId}/templates/${internalId}/preview`, { method: 'POST', body: JSON.stringify({ source, choices, sample_values: sampleValues, loop_repeat: loopRepeat }), signal }),
+  templatePreview: (projectId: string, internalId: string, source: PreviewSource, choices: Record<number, number>, subjectChoices: Record<number, number>, sampleValues: Record<string, string>, loopRepeat: number, signal?: AbortSignal) =>
+    request<TemplatePreview>(`/api/projects/${projectId}/templates/${internalId}/preview`, { method: 'POST', body: JSON.stringify({ source, choices, subject_choices: subjectChoices, sample_values: sampleValues, loop_repeat: loopRepeat }), signal }),
   project: (projectId: string) => request<Project>(`/api/projects/${projectId}`),
   import: (projectId: string, filename: string, data: unknown) =>
     request<LocalImportResult>(`/api/projects/${projectId}/import`, {

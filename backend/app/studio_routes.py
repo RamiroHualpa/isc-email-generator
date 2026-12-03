@@ -51,6 +51,7 @@ class InventoryImport(BaseModel):
 class PreviewRequest(BaseModel):
     source: Literal["original", "result", "default"] = "original"
     choices: dict[int, int] = Field(default_factory=dict)
+    subject_choices: dict[int, int] = Field(default_factory=dict)
     sample_values: dict[str, str] = Field(default_factory=dict)
     loop_repeat: int = 1
 
@@ -247,8 +248,8 @@ def template_preview(project_id: str, internal_id: str, request: PreviewRequest)
     item = get_item(project, internal_id)
     subject, body = _texts(project_id, item, request.source)
     rendered_body = render(body, request.choices, sample_values=request.sample_values, loop_repeat=request.loop_repeat)
-    rendered_subject = render(subject, {}, sample_values=request.sample_values, mark_variables=False)
-    return {"subject": rendered_subject, "body": rendered_body, "outline": outline(body)}
+    rendered_subject = render(subject, request.subject_choices, sample_values=request.sample_values, mark_variables=False)
+    return {"subject": rendered_subject, "body": rendered_body, "outline": outline(body), "subject_outline": outline(subject)}
 
 
 # --------------------------------------------------------------------------- adaptación desde Claude

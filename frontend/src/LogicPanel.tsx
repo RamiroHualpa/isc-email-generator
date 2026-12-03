@@ -18,21 +18,21 @@ function itemsOf(outline: Outline, parent: string): Item[] {
   ].sort((a, b) => a.id - b.id)
 }
 
-function Tree({ outline, parent, choices, onChoose }: { outline: Outline; parent: string; choices: Choices; onChoose: (chainId: number, branch: number) => void }) {
+function Tree({ outline, parent, choices, onChoose, scope = 'body' }: { outline: Outline; parent: string; choices: Choices; onChoose: (chainId: number, branch: number) => void; scope?: string }) {
   const items = itemsOf(outline, parent)
   if (!items.length) return null
   return <div className="logic-tree">{items.map((item) => {
-    if (item.kind === 'loop') return <div className="logic-loop" key={`loop-${item.id}`}><div className="logic-loop-head"><span className="logic-tag">Bucle {item.id}</span><code>#foreach({item.loop.header})</code></div><Tree outline={outline} parent={`foreach${item.id}`} choices={choices} onChoose={onChoose} /></div>
+    if (item.kind === 'loop') return <div className="logic-loop" key={`loop-${item.id}`}><div className="logic-loop-head"><span className="logic-tag">Bucle {item.id}</span><code>#foreach({item.loop.header})</code></div><Tree outline={outline} parent={`foreach${item.id}`} choices={choices} onChoose={onChoose} scope={scope} /></div>
     const { chain } = item, selected = choices[chain.id] ?? 0
     return <fieldset className="logic-chain" key={`chain-${chain.id}`}>
       <legend><span className="logic-tag">Condicional {chain.id}</span></legend>
       {chain.branches.map((branch) => <div className={`logic-branch ${selected === branch.index ? 'active' : ''}`} key={branch.index}>
-        <label className="logic-branch-radio"><input type="radio" name={`chain-${chain.id}`} checked={selected === branch.index} onChange={() => onChoose(chain.id, branch.index)} />
+        <label className="logic-branch-radio"><input type="radio" name={`${scope}-chain-${chain.id}`} checked={selected === branch.index} onChange={() => onChoose(chain.id, branch.index)} />
           <span><span className="logic-keyword">{branch.keyword === 'if' ? '#if' : branch.keyword === 'elseif' ? '#elseif' : '#else'}</span>{branch.condition && <code className="logic-condition">{branch.condition}</code>}</span></label>
         {chain.preview_text[branch.index] && <p className="logic-preview-text">{chain.preview_text[branch.index]}</p>}
-        <Tree outline={outline} parent={`#${chain.id}.${branch.index}`} choices={choices} onChoose={onChoose} />
+        <Tree outline={outline} parent={`#${chain.id}.${branch.index}`} choices={choices} onChoose={onChoose} scope={scope} />
       </div>)}
-      {!chain.has_else && <label className={`logic-branch-radio none ${selected === -1 ? 'active' : ''}`}><input type="radio" name={`chain-${chain.id}`} checked={selected === -1} onChange={() => onChoose(chain.id, -1)} /><span>Ninguna (el condicional no tiene #else)</span></label>}
+      {!chain.has_else && <label className={`logic-branch-radio none ${selected === -1 ? 'active' : ''}`}><input type="radio" name={`${scope}-chain-${chain.id}`} checked={selected === -1} onChange={() => onChoose(chain.id, -1)} /><span>Ninguna (el condicional no tiene #else)</span></label>}
     </fieldset>
   })}</div>
 }
@@ -45,7 +45,7 @@ function Comparison({ label, comparison }: { label: string; comparison: Structur
 
 export function LogicPanel({ projectId, internalId, version }: { projectId: string; internalId: string; version: unknown }) {
   const [logic, setLogic] = useState<TemplateLogic | null>(null), [error, setError] = useState('')
-  const [choices, setChoices] = useState<Choices>({}), [samples, setSamples] = useState<SampleRow[]>([]), [loopRepeat, setLoopRepeat] = useState(1), [showDefault, setShowDefault] = useState(false)
+  const [choices, setChoices] = useState<Choices>({}), [subjectChoices, setSubjectChoices] = useState<Choices>({}), [samples, setSamples] = useState<SampleRow[]>([]), [loopRepeat, setLoopRepeat] = useState(1), [showDefault, setShowDefault] = useState(false)
   const [previews, setPreviews] = useState<Partial<Record<PreviewSource, TemplatePreview | { error: string }>>>({})
 
   useEffect(() => {
@@ -54,7 +54,9 @@ export function LogicPanel({ projectId, internalId, version }: { projectId: stri
     api.templateLogic(projectId, internalId, controller.signal).then((loaded) => {
       setLogic(loaded)
       // Conserva las elecciones previas válidas; las ramas nuevas arrancan en la primera.
-      setChoices((current) => Object.fromEntries(loaded.original.body_outline.chains.map((chain) => [chain.id, chain.id in current && current[chain.id] < chain.branches.length ? current[chain.id] : 0])))
+      const keep = (outline: Outline) => (current: Choices) => Object.fromEntries(outline.chains.map((chain) => [chain.id, chain.id in current && current[chain.id] < chain.branches.length ? current[chain.id] : 0]))
+      setChoices(keep(loaded.original.body_outline))
+      setSubjectChoices(keep(loaded.original.subject_outline))
     }).catch((caught) => { if (!(caught instanceof ApiRequestCancelled)) { setLogic(null); setError((caught as Error).message) } })
     return () => controller.abort()
   }, [projectId, internalId, version])
@@ -72,13 +74,13 @@ export function LogicPanel({ projectId, internalId, version }: { projectId: stri
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
       sources.forEach((source) => {
-        api.templatePreview(projectId, internalId, source, choices, sampleValues, loopRepeat, controller.signal)
+        api.templatePreview(projectId, internalId, source, choices, subjectChoices, sampleValues, loopRepeat, controller.signal)
           .then((rendered) => setPreviews((current) => ({ ...current, [source]: rendered })))
           .catch((caught) => { if (!(caught instanceof ApiRequestCancelled)) setPreviews((current) => ({ ...current, [source]: { error: (caught as Error).message } })) })
       })
     }, 250)
     return () => { window.clearTimeout(timer); controller.abort() }
-  }, [logic, sources, choices, sampleValues, loopRepeat, projectId, internalId])
+  }, [logic, sources, choices, subjectChoices, sampleValues, loopRepeat, projectId, internalId])
 
   if (error) return <Empty title="No se pudo analizar la lógica" text={error} />
   if (!logic) return <Empty title="Analizando…" text="Leyendo los condicionales y bucles Velocity de la plantilla." />
@@ -95,7 +97,7 @@ export function LogicPanel({ projectId, internalId, version }: { projectId: stri
       {!outline.ok && <div className="dialog-notice error">El cuerpo original no tiene una estructura válida: {outline.error}</div>}
       {outline.ok && !total && !outline.loops.length && <p className="muted">El cuerpo no tiene condicionales ni bucles: se muestra siempre igual.</p>}
       {outline.ok && <Tree outline={outline} parent="" choices={choices} onChoose={choose} />}
-      {subjectOutline.ok && (subjectOutline.chains.length > 0 || subjectOutline.loops.length > 0) && <details className="metadata"><summary>Asunto: {subjectOutline.chains.length} condicional(es)</summary><ul>{subjectOutline.chains.map((chain) => <li key={chain.id}>{chain.branches.map((branch) => branch.keyword === 'else' ? '#else' : `${branch.keyword === 'if' ? '#if' : '#elseif'} ${branch.condition}`).join(' → ')}</li>)}</ul><p className="field-hint">El asunto se muestra con su rama por defecto.</p></details>}
+      {subjectOutline.ok && (subjectOutline.chains.length > 0 || subjectOutline.loops.length > 0) && <div className="subject-logic"><strong>Asunto</strong><Tree outline={subjectOutline} parent="" choices={subjectChoices} onChoose={(chainId, branch) => setSubjectChoices((current) => ({ ...current, [chainId]: branch }))} scope="subject" /></div>}
       <div className="sample-values">
         <div className="sample-head"><strong>Valores de ejemplo</strong><label className="inline-select"><span>Repetir bucles</span><select value={loopRepeat} onChange={(event) => setLoopRepeat(Number(event.target.value))}>{[1, 2, 3].map((count) => <option key={count} value={count}>{count} {count === 1 ? 'vez' : 'veces'}</option>)}</select></label></div>
         {samples.map((row, index) => <div className="sample-row" key={index}><input aria-label={`Variable ${index + 1}`} placeholder="variable (sin $)" value={row.name} onChange={(event) => updateSample(index, { name: event.target.value })} /><span>=</span><input aria-label={`Valor ${index + 1}`} placeholder="valor" value={row.value} onChange={(event) => updateSample(index, { value: event.target.value })} /><button type="button" className="icon-button" aria-label="Quitar valor de ejemplo" onClick={() => setSamples((current) => current.filter((_, rowIndex) => rowIndex !== index))}>×</button></div>)}
