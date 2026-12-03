@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from app.lint import detect_language, lint_template
+from app.lint import detect_language, detect_treatment, lint_template
 from app.velocity_tree import compare_structure, outline, render
 
 
@@ -95,6 +95,12 @@ def test_lint_sandbox_urls_are_errors_only_for_production():
     body = '<a href="https://bpp-sb.api.identitynow.com/logo.png">x</a>'
     assert lint_template("", body)["errors"] == 0
     assert lint_template("", body, production=True)["errors"] == 1
+
+
+def test_treatment_ignores_the_it_acronym():
+    body = "<p>Si usted no realizó esta solicitud, comuníquese con su administrador de TI.</p>"
+    assert detect_treatment("Su código", body) == "usted"
+    assert detect_treatment("", "<p>Esto es para ti. Comuníquese con usted.</p>") == "mixto"
 
 
 def test_language_detection():

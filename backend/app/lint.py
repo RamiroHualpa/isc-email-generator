@@ -41,7 +41,8 @@ _ES_WORDS = {
     "solicitud", "acceso", "usted", "cuenta", "hola", "saludos", "si", "le", "del", "al", "es", "fue",
     "contraseña", "aprobada", "rechazada", "estimado", "equipo",
 }
-_TU_RE = re.compile(r"(?i)\b(tú|tu|tus|te|ti|puedes|debes|tienes|has|recibiste|solicitaste|ingresa|haz|comunícate|contáctate)\b")
+# «ti» solo en minúscula o al inicio de oración: «TI» es la sigla de Tecnologías de la Información.
+_TU_RE = re.compile(r"(?i:\b(?:tú|tu|tus|te|puedes|debes|tienes|has|recibiste|solicitaste|ingresa|haz|comunícate|contáctate)\b)|\b[tT]i\b")
 _USTED_RE = re.compile(r"(?i)\b(usted|ustedes|puede|debe|tiene|ha|recibió|solicitó|ingrese|haga|comuníquese|contáctese)\b")
 _IMG_RE = re.compile(r"(?is)<img\b[^>]*>")
 _URL_HOST_RE = re.compile(r"(?i)https?://([a-z0-9.-]+)")
