@@ -21,6 +21,7 @@ from typing import Any
 
 import httpx
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 BASE_URL = os.getenv("ISC_EMAIL_STUDIO_URL", "http://127.0.0.1:8000").rstrip("/")
 PREVIEW_DIR = Path(os.getenv("ISC_EMAIL_STUDIO_PREVIEWS", Path(__file__).resolve().parent / "data" / "previews"))
@@ -40,8 +41,8 @@ INSTRUCTIONS = """ISC Email Studio: diseño y migración de plantillas de correo
 mcp = MCPServer(name="isc-email-studio", instructions=INSTRUCTIONS, version="0.1.0")
 
 
-class StudioError(RuntimeError):
-    pass
+class StudioError(ToolError):
+    """Error con mensaje legible que el SDK entrega tal cual a Claude."""
 
 
 def _call(method: str, path: str, **kwargs: Any) -> Any:
