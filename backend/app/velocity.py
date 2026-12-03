@@ -10,13 +10,21 @@ from .models import ValidationReport
 VARIABLE_RE = re.compile(
     r"(?<!\\)\$(?:!\{[^}\r\n]+\}|\{[^}\r\n]+\}|!?[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*(?:\([^\r\n)]*\))?|\[[^\r\n\]]+\])*)"
 )
+# Argumentos de una directiva: hasta tres niveles de paréntesis, con cadenas entre comillas
+# en los dos primeros (p. ej. `getObjectByJsonPath($json, "$.items[?(@.status == 'X')]")`).
+# Los cuantificadores son posesivos: cada alternativa empieza con un carácter distinto, así que
+# no hace falta retroceder, y sin ellos un argumento que no cierra provoca backtracking
+# exponencial (colgaba el servidor con el `#set` de non_employee_approval_required).
+_STRING = r"'[^'\r\n]*+'|\"[^\"\r\n]*+\""
+_ARGS = (
+    r"\((?:[^()'\"\r\n]++|" + _STRING
+    + r"|\((?:[^()'\"\r\n]++|" + _STRING + r"|\([^()\r\n]*+\))*+\))*+\)"
+)
 DIRECTIVE_RE = re.compile(
-    r"(?<!#)#\{(?:if|elseif|foreach|set|macro|parse|include|evaluate|define|stop)\}\s*"
-    r"\((?:[^()'\"\r\n]+|'[^'\r\n]*'|\"[^\"\r\n]*\"|\([^()\r\n]*\))*\)"
-    r"|(?<!#)#\{(?:else|end|break|continue)\}"
-    r"|(?<!#)#(?:if|elseif|foreach|set|macro|parse|include|evaluate|define|stop)\s*"
-    r"\((?:[^()'\"\r\n]+|'[^'\r\n]*'|\"[^\"\r\n]*\"|\([^()\r\n]*\))*\)"
-    r"|(?<!#)#(?:else|end|break|continue)\b",
+    r"(?<!#)#\{(?:if|elseif|foreach|set|macro|parse|include|evaluate|define|stop)\}\s*" + _ARGS
+    + r"|(?<!#)#\{(?:else|end|break|continue)\}"
+    r"|(?<!#)#(?:if|elseif|foreach|set|macro|parse|include|evaluate|define|stop)\s*" + _ARGS
+    + r"|(?<!#)#(?:else|end|break|continue)\b",
     re.IGNORECASE,
 )
 EMAIL_RE = re.compile(r"(?i)(?<![\w.+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}(?![\w.-])")

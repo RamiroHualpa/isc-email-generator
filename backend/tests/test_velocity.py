@@ -102,3 +102,19 @@ def test_literal_url_is_preserved_but_controlled_logo_can_change():
     )
 
     assert missing_urls == []
+
+
+def test_directive_with_quoted_parentheses_in_nested_call_is_fast_and_complete():
+    import time
+
+    from app.velocity import DIRECTIVE_RE
+
+    line = (
+        "#set($pending = $util.getObjectByJsonPath($__contentJson, "
+        "\"$.data.approvalItems[?(@.approvalStatus == 'PENDING')]\"))"
+    )
+    unclosed = line[:-2] + " " * 40  # el peor caso: argumentos que no cierran
+    started = time.perf_counter()
+    assert DIRECTIVE_RE.findall(line) == [line]
+    assert DIRECTIVE_RE.findall(unclosed) == []
+    assert time.perf_counter() - started < 1
